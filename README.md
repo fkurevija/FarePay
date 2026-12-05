@@ -27,6 +27,10 @@ app/src/main/java/com/combustiblelemonlabs/farepay/
   ui/theme/                    # Compose theme (Theme, Color, Type)
 ```
 
+## 🤖 AI Disclosure
+
+Portions of this codebase, documentation, or tests were generated or refactored with the assistance of AI tools (e.g. GitHub Copilot, Claude, ChatGPT). All AI-generated outputs have been reviewed, tested, and verified by human maintainers.
+
 ## License
 
 This software is proprietary and all rights are reserved by the copyright holder. No license or other permission is granted. See [NOTICE](NOTICE) for the full notice.
