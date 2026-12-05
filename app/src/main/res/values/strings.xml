@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">FarePay</string>
+    <string name="role_selection_title">Choose Your Role</string>
+    <string name="role_selection_subtitle">Are you requesting a ride or offering one?</string>
+    <string name="role_rider">Rider</string>
+    <string name="role_rider_subtitle">Request a ride and negotiate fare</string>
+    <string name="role_driver">Driver</string>
+    <string name="role_driver_subtitle">Offer rides and negotiate fare</string>
+    <string name="ride_request_title">Request a Ride</string>
+    <string name="ride_request_pickup_label">Pickup Location</string>
+    <string name="ride_request_pickup_placeholder">Enter pickup address</string>
+    <string name="ride_request_dropoff_label">Dropoff Location</string>
+    <string name="ride_request_dropoff_placeholder">Enter dropoff address</string>
+    <string name="ride_request_fare_label">Proposed Fare</string>
+    <string name="ride_request_fare_placeholder">Enter amount</string>
+    <string name="ride_request_post_button">Post Ride Request</string>
+    <string name="fare_negotiation_title">Fare Negotiation</string>
+    <string name="ride_status_title">Ride Status</string>
+    <string name="fare_negotiation_pickup_label">Pickup</string>
+    <string name="fare_negotiation_dropoff_label">Dropoff</string>
+    <string name="fare_negotiation_proposed_fare_label">Proposed Fare</string>
+    <string name="fare_negotiation_counter_offer_label">Counter Offer</string>
+    <string name="fare_negotiation_counter_offer_placeholder">Enter your offer</string>
+    <string name="fare_negotiation_accept_button">Accept Fare</string>
+    <string name="fare_negotiation_counter_offer_button">Submit Counter Offer</string>
+    <string name="fare_negotiation_accepted_content_desc">Fare accepted</string>
+    <string name="fare_negotiation_accepted_title">Fare Accepted</string>
+    <string name="fare_negotiation_accepted_subtitle">Waiting for driver confirmation</string>
+    <string name="fare_negotiation_rejected_title">Counter Offer Submitted</string>
+    <string name="fare_negotiation_rejected_subtitle">Your counter offer has been sent to the rider</string>
+    <string name="fare_negotiation_try_again_button">Try Again</string>
+    <string name="fare_negotiation_matched_content_desc">Ride matched</string>
+    <string name="fare_negotiation_matched_title">Ride Matched!</string>
+    <string name="fare_negotiation_matched_subtitle">Your ride has been confirmed. Your driver is on the way.</string>
+
+    <!-- Ride Status Strings -->
+    <string name="ride_status_pickup_content_desc">Pickup location icon</string>
+    <string name="ride_status_pickup_label">Pickup</string>
+    <string name="ride_status_dropoff_content_desc">Dropoff location icon</string>
+    <string name="ride_status_dropoff_label">Dropoff</string>
+    <string name="ride_status_fare_content_desc">Fare amount icon</string>
+    <string name="ride_status_fare_label">Agreed Fare</string>
+    <string name="ride_status_driver_content_desc">Driver info icon</string>
+    <string name="ride_status_vehicle_content_desc">Vehicle info icon</string>
+    <string name="ride_status_accept_button">Accept Ride</string>
+    <string name="ride_status_start_ride_button">Start Ride</string>
+    <string name="ride_status_complete_ride_button">Complete Ride</string>
+
+    <!-- Status Stepper Labels -->
+    <string name="ride_status_requested_label">Requested</string>
+    <string name="ride_status_accepted_label">Accepted</string>
+    <string name="ride_status_in_progress_label">In Progress</string>
+    <string name="ride_status_completed_label">Completed</string>
+
+    <!-- Status Messages -->
+    <string name="ride_status_requested_title">Ride Requested</string>
+    <string name="ride_status_requested_subtitle">Waiting for a driver to accept your ride</string>
+    <string name="ride_status_accepted_title">Driver Accepted</string>
+    <string name="ride_status_accepted_subtitle">Your driver is on the way</string>
+    <string name="ride_status_in_progress_title">Ride in Progress</string>
+    <string name="ride_status_in_progress_subtitle">Your driver has picked you up</string>
+    <string name="ride_status_completed_title">Ride Completed</string>
+    <string name="ride_status_completed_subtitle">Thank you for riding with FarePay</string>
+</resources>
