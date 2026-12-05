@@ -1,8 +1,8 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RideStatusState(
+    val rideId: String = "",
     val currentStatus: RideStatus = RideStatus.Requested,
     val pickup: String = "",
     val dropoff: String = "",
@@ -34,31 +35,39 @@ enum class RideStatus {
 class RideStatusViewModel @Inject constructor(
     private val updateRideStatusUseCase: UpdateRideStatusUseCase,
     private val getRideUseCase: GetRideUseCase,
-    private val savedStateHandle: SavedStateHandle
+    private val rideRepository: RideRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RideStatusState())
     val uiState: StateFlow<RideStatusState> = _uiState.asStateFlow()
 
     fun initializeRide(
+        rideId: String,
         pickup: String,
         dropoff: String,
         agreedFare: String,
-        driverName: String = "Driver",
-        driverRating: Float = 4.8f,
-        riderName: String = "Rider",
-        vehicleInfo: String = ""
     ) {
         _uiState.value = _uiState.value.copy(
+            rideId = rideId,
             currentStatus = RideStatus.Requested,
             pickup = pickup,
             dropoff = dropoff,
             agreedFare = agreedFare,
-            driverName = driverName,
-            driverRating = driverRating,
-            riderName = riderName,
-            vehicleInfo = vehicleInfo,
         )
+        viewModelScope.launch {
+            // Load authoritative ride + driver data from the data layer (single source),
+            // overriding route-provided values so the screen is driven by the repository.
+            val ride = runCatching { getRideUseCase(rideId) }.getOrNull()
+            val driver = runCatching { rideRepository.getDriverProfile(rideId) }.getOrNull()
+            _uiState.value = _uiState.value.copy(
+                pickup = ride?.pickup ?: _uiState.value.pickup,
+                dropoff = ride?.dropoff ?: _uiState.value.dropoff,
+                agreedFare = ride?.let { "%.2f".format(it.proposedFare) } ?: _uiState.value.agreedFare,
+                driverName = driver?.driverName ?: _uiState.value.driverName,
+                driverRating = driver?.driverRating ?: _uiState.value.driverRating,
+                vehicleInfo = driver?.vehicleInfo ?: _uiState.value.vehicleInfo,
+            )
+        }
     }
 
     fun acceptRide() {
@@ -66,7 +75,7 @@ class RideStatusViewModel @Inject constructor(
             if (_uiState.value.currentStatus == RideStatus.Requested) {
                 _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Accepted)
                 try {
-                    val rideId = savedStateHandle.get<String>("rideId") ?: "unknown_ride"
+                    val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "ACCEPTED")
                 } catch (e: Exception) {
                     // Rollback status on error
@@ -81,7 +90,7 @@ class RideStatusViewModel @Inject constructor(
             if (_uiState.value.currentStatus == RideStatus.Accepted) {
                 _uiState.value = _uiState.value.copy(currentStatus = RideStatus.InProgress)
                 try {
-                    val rideId = savedStateHandle.get<String>("rideId") ?: "unknown_ride"
+                    val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "IN_PROGRESS")
                 } catch (e: Exception) {
                     // Rollback status on error
@@ -96,7 +105,7 @@ class RideStatusViewModel @Inject constructor(
             if (_uiState.value.currentStatus == RideStatus.InProgress) {
                 _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Completed)
                 try {
-                    val rideId = savedStateHandle.get<String>("rideId") ?: "unknown_ride"
+                    val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "COMPLETED")
                 } catch (e: Exception) {
                     // Rollback status on error

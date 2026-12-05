@@ -61,4 +61,20 @@ interface RideRepository {
      * @return a [StateFlow] emitting [RideStatus] updates
      */
     fun observeRideStatus(rideId: String): StateFlow<RideStatus>
+
+    /**
+     * Returns the driver profile associated with a ride — the single source for driver
+     * display data (name, rating, vehicle) used by the status screen.
+     *
+     * @param rideId the ID of the ride
+     * @return the [RideStatus] carrying the driver profile
+     */
+    fun getDriverProfile(rideId: String): RideStatus = RideStatus(
+        rideId = rideId,
+        status = "",
+        driverName = "",
+        driverRating = 0f,
+        vehicleInfo = "",
+        agreedFare = 0.0,
+    )
 }

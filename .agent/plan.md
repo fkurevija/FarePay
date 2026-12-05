@@ -88,7 +88,7 @@ An app like Uber called FarePay, where instead of the app setting the ride rate,
 
 ### Task_7_AddTestsAndVerify: Add comprehensive tests for repository, use cases, and ViewModels, then run final verification
 - **Status:** COMPLETED
-- **Updates:** All tests pass (15 tests across 6 test files). Build successful. Critic agent verified stability, no crashes, Hilt DI working, adaptive layout implemented, no critical UI issues. Project complete.
+- **Updates:** All tests pass (19 tests across 8 test files, including a real-repository test). Build successful (assembleDebug + testDebugUnitTest). Critic agent verified stability, no crashes, Hilt DI working, adaptive layout implemented, no critical UI issues. Project complete. Architecture fixes P0–P6 implemented — see the addendum below.
 - **Acceptance Criteria:**
   - Comprehensive tests added for repository, use cases, and ViewModels
   - make sure all existing tests pass
@@ -97,4 +97,17 @@ An app like Uber called FarePay, where instead of the app setting the ride rate,
   - critic_agent verifies application stability and alignment with user requirements
   - report critical UI issues
 - **Duration:** 9m 30s
+
+---
+
+## Architecture fixes (P0–P6) — 2026-12-05
+
+Implemented all findings from the architectural review on `feat/architecture-fixes`. `assembleDebug` and the full unit suite (19 tests) pass.
+
+- **P1 — rideId owner (critical):** `RideRequestViewModel` generates a UUID up front and exposes it via `rideId`/`createdRideId`; the id is threaded through `AppRoutes` (type-safe) → `MainActivity` (`toRoute<T>()`) → FareNegotiation → RideStatus, so the flow no longer falls back to a hardcoded `"unknown_ride"`. Regression test `RideRequestViewModelTest` (RED before the fix, GREEN after).
+- **P2 — wire the use cases:** `FareNegotiationViewModel` now calls `MatchRideUseCase` and uses the accepted ride's returned fare; `RideStatusViewModel` injects `RideRepository` and loads the ride + driver via `GetRideUseCase`/`getDriverProfile`.
+- **P3 — real-repo test + JUnit4:** added `FarePayRideRepositoryRealTest` (tests the real repository, not a fake) and added the JUnit4 vintage engine so the example test actually runs.
+- **P4 — dedup / driver data / deps / scopes:** counter-offer text lives only in the ViewModel; the driver profile is a single source (`FarePayRideRepository.sampleDriver` via `getDriverProfile`), removing the hardcoded copy from `MainActivity`; eliminated the unmanaged `CoroutineScope`s (cached per-ride `StateFlow`s); removed unused `Context` from the repos; dropped 11 unused libraries (CameraX, Room, Retrofit/OkHttp/Moshi, Coil, Datastore, Accompanist, Play Services Location) plus the KSP Room compiler.
+- **P5 — Navigation 3:** `MainActivity` uses `toRoute<T>()` (type-safe) instead of legacy stringly-typed `arguments`.
+- **P6 — docs:** this addendum. `ARCHITECTURAL_REVIEW.md` remains the pre-fix review snapshot.
 

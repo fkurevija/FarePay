@@ -22,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.navigation.RideRequestRoute
 import com.combustiblelemonlabs.farepay.navigation.RideStatusRoute
@@ -84,12 +85,7 @@ fun FarePayNavHost() {
             }
 
             composable<FareNegotiationRoute> { backStackEntry ->
-                val args = backStackEntry.arguments
-                val route = FareNegotiationRoute(
-                    pickup = args?.getString("pickup") ?: "",
-                    dropoff = args?.getString("dropoff") ?: "",
-                    proposedFare = args?.getString("proposedFare") ?: ""
-                )
+                val route = backStackEntry.toRoute<FareNegotiationRoute>()
                 FareNegotiationScreen(
                     fareNegotiationRoute = route,
                     onMatched = {
@@ -98,9 +94,7 @@ fun FarePayNavHost() {
                                 pickup = route.pickup,
                                 dropoff = route.dropoff,
                                 agreedFare = route.proposedFare,
-                                driverName = "Driver Alex",
-                                driverRating = 4.8f,
-                                vehicleInfo = "Toyota Camry · ABC-1234",
+                                rideId = route.rideId,
                             )
                         )
                     }
@@ -108,22 +102,12 @@ fun FarePayNavHost() {
             }
 
             composable<RideStatusRoute> { backStackEntry ->
-                val args = backStackEntry.arguments
-                val route = RideStatusRoute(
-                    pickup = args?.getString("pickup") ?: "",
-                    dropoff = args?.getString("dropoff") ?: "",
-                    agreedFare = args?.getString("agreedFare") ?: "",
-                    driverName = args?.getString("driverName") ?: "Driver",
-                    driverRating = args?.getFloat("driverRating") ?: 4.8f,
-                    vehicleInfo = args?.getString("vehicleInfo") ?: "",
-                )
+                val route = backStackEntry.toRoute<RideStatusRoute>()
                 AdaptiveRideStatusScreen(
                     pickup = route.pickup,
                     dropoff = route.dropoff,
                     agreedFare = route.agreedFare,
-                    driverName = route.driverName,
-                    driverRating = route.driverRating,
-                    vehicleInfo = route.vehicleInfo,
+                    rideId = route.rideId,
                 )
             }
         }

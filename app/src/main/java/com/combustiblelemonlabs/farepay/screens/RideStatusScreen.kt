@@ -42,25 +42,21 @@ import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideStatusScreen(
+    rideId: String = "",
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-    driverName: String = "Driver",
-    driverRating: Float = 4.8f,
-    vehicleInfo: String = "",
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(pickup, dropoff, agreedFare, driverName, driverRating, vehicleInfo) {
+    LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
+            rideId = rideId,
             pickup = pickup,
             dropoff = dropoff,
             agreedFare = agreedFare,
-            driverName = driverName,
-            driverRating = driverRating,
-            vehicleInfo = vehicleInfo,
         )
     }
 
@@ -420,9 +416,7 @@ fun RideStatusRequestedPreview() {
             pickup = "123 Main St",
             dropoff = "456 Oak Ave",
             agreedFare = "$15.00",
-            driverName = "Driver Alex",
-            driverRating = 4.8f,
-            vehicleInfo = "Toyota Camry · ABC-1234",
+
         )
     }
 }
@@ -435,9 +429,7 @@ fun RideStatusCompletedPreview() {
             pickup = "123 Main St",
             dropoff = "456 Oak Ave",
             agreedFare = "$15.00",
-            driverName = "Driver Alex",
-            driverRating = 4.8f,
-            vehicleInfo = "Toyota Camry · ABC-1234",
+
         )
     }
 }

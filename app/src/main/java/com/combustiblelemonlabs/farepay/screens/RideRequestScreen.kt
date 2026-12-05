@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,21 @@ fun RideRequestScreen(
 ) {
     val viewModel: RideRequestViewModel = hiltViewModel()
     val uiState: RideRequestState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.createdRideId) {
+        val rideId = uiState.createdRideId
+        if (rideId != null) {
+            onRideRequested(
+                FareNegotiationRoute(
+                    pickup = uiState.pickup,
+                    dropoff = uiState.dropoff,
+                    proposedFare = uiState.proposedFare,
+                    rideId = rideId,
+                )
+            )
+            viewModel.clearCreatedRide()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -132,17 +148,8 @@ fun RideRequestScreen(
             }
 
             Button(
-                onClick = {
-                    viewModel.postRideRequest()
-                    onRideRequested(
-                        FareNegotiationRoute(
-                            pickup = uiState.pickup,
-                            dropoff = uiState.dropoff,
-                            proposedFare = uiState.proposedFare
-                        )
-                    )
-                },
-                enabled = uiState.pickup.isNotEmpty() && uiState.dropoff.isNotEmpty() && uiState.proposedFare.isNotEmpty(),
+                onClick = { viewModel.postRideRequest() },
+                enabled = uiState.pickup.isNotEmpty() && uiState.dropoff.isNotEmpty() && uiState.proposedFare.isNotEmpty() && !uiState.isLoading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (uiState.isLoading) {

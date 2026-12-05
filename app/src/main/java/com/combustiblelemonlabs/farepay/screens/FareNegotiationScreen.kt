@@ -25,9 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +47,10 @@ fun FareNegotiationScreen(
 ) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
-    var counterOfferText by remember { mutableStateOf("") }
 
     LaunchedEffect(fareNegotiationRoute) {
         viewModel.updateRideDetails(
+            rideId = fareNegotiationRoute.rideId,
             pickup = fareNegotiationRoute.pickup,
             dropoff = fareNegotiationRoute.dropoff,
             proposedFare = fareNegotiationRoute.proposedFare
@@ -166,11 +163,8 @@ fun FareNegotiationScreen(
             }
 
             TextField(
-                value = counterOfferText,
-                onValueChange = { newValue ->
-                    counterOfferText = newValue
-                    viewModel.updateCounterOffer(newValue)
-                },
+                value = uiState.counterOffer,
+                onValueChange = { viewModel.updateCounterOffer(it) },
                 label = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_label)) },
                 placeholder = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_placeholder)) },
                 keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -201,7 +195,7 @@ fun FareNegotiationScreen(
 
                         Button(
                             onClick = { viewModel.submitCounterOffer() },
-                            enabled = counterOfferText.isNotBlank() && !uiState.isLoading,
+                            enabled = uiState.counterOffer.isNotBlank() && !uiState.isLoading,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(text = stringResource(R.string.fare_negotiation_counter_offer_button))
