@@ -1,5 +1,11 @@
 # FarePay
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/License-Proprietary-red.svg?style=for-the-badge" alt="License" />
+</p>
+
 A ride-negotiation Android app built with Kotlin and Jetpack Compose (Material 3) and Navigation 3. A Rider picks a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through its status lifecycle.
 
 > Status: functional prototype / MVP. Ride matching and negotiation are simulated in-process (no backend or data layer yet). See [ARCHITECTURAL_REVIEW.md](ARCHITECTURAL_REVIEW.md) for the full architecture analysis and recommendations.
