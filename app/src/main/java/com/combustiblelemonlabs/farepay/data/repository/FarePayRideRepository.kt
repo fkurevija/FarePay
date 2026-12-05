@@ -4,17 +4,11 @@ import android.util.Log
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 
 /**
  * Hilt-injected implementation of [RideRepository].
@@ -23,9 +17,7 @@ import kotlinx.coroutines.flow.stateIn
  * cache of ride requests and their statuses.
  */
 @Singleton
-class FarePayRideRepository @Inject constructor(
-    @ApplicationContext private val context: android.content.Context
-) : RideRepository {
+class FarePayRideRepository @Inject constructor() : RideRepository {
 
     private companion object {
         const val TAG = "FarePayRideRepository"
@@ -33,9 +25,17 @@ class FarePayRideRepository @Inject constructor(
     }
 
     private val _rides = mutableMapOf<String, RideRequest>()
-    private val _rideStatuses = mutableMapOf<String, RideStatus>()
+    private val _rideStatusFlows = mutableMapOf<String, MutableStateFlow<RideStatus>>()
 
-    private val scope = CoroutineScope(Job() + Dispatchers.IO)
+    /** Single source for the sample/mock driver shown on the status screen. */
+    private val sampleDriver = RideStatus(
+        rideId = "",
+        status = "",
+        driverName = "Driver Alex",
+        driverRating = 4.8f,
+        vehicleInfo = "Toyota Camry · ABC-1234",
+        agreedFare = 0.0,
+    )
 
     override suspend fun createRideRequest(rideRequest: RideRequest): RideRequest {
         Log.d(TAG, "Creating ride request: ${rideRequest.id}")
@@ -72,40 +72,31 @@ class FarePayRideRepository @Inject constructor(
         Log.d(TAG, "Updating ride status: $rideId -> $status")
         simulateNetworkDelay()
         val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-        val rideStatus = RideStatus(
+        val rideStatus = sampleDriver.copy(
             rideId = rideId,
             status = status,
-            driverName = "Driver Alex",
-            driverRating = 4.8f,
-            vehicleInfo = "Toyota Camry · ABC-1234",
-            agreedFare = ride.proposedFare
+            agreedFare = ride.proposedFare,
         )
-        _rideStatuses[rideId] = rideStatus
+        statusFlowFor(rideId).value = rideStatus
         return rideStatus
     }
 
-    override fun observeRideStatus(rideId: String): StateFlow<RideStatus> {
-        return MutableStateFlow(
-            _rideStatuses[rideId] ?: RideStatus(
-                rideId = rideId,
-                status = "PENDING",
-                driverName = "",
-                driverRating = 0f,
-                vehicleInfo = "",
-                agreedFare = 0.0
-            )
-        ).stateIn(scope, SharingStarted.WhileSubscribed(5000), initialValue)
-    }
+    override fun observeRideStatus(rideId: String): StateFlow<RideStatus> = statusFlowFor(rideId)
+
+    override fun getDriverProfile(rideId: String): RideStatus =
+        sampleDriver.copy(rideId = rideId, status = "REQUESTED")
+
+    private fun statusFlowFor(rideId: String): MutableStateFlow<RideStatus> =
+        _rideStatusFlows.getOrPut(rideId) { MutableStateFlow(defaultStatus(rideId)) }
+
+    private fun defaultStatus(rideId: String): RideStatus = sampleDriver.copy(
+        rideId = rideId,
+        status = "PENDING",
+        driverName = "",
+        driverRating = 0f,
+        vehicleInfo = "",
+        agreedFare = 0.0,
+    )
 
     private suspend fun simulateNetworkDelay() = delay(NETWORK_DELAY_MS)
-
-    private val initialValue: RideStatus
-        get() = RideStatus(
-            rideId = "",
-            status = "PENDING",
-            driverName = "",
-            driverRating = 0f,
-            vehicleInfo = "",
-            agreedFare = 0.0
-        )
 }

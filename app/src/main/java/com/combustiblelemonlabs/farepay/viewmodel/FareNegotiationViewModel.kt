@@ -1,6 +1,5 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
@@ -14,6 +13,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class NegotiationState(
+    val rideId: String = "",
     val pickup: String = "",
     val dropoff: String = "",
     val proposedFare: String = "",
@@ -27,7 +27,7 @@ enum class NegotiationStatus {
     Pending,
     Accepted,
     Rejected,
-    Matched
+    Matched,
 }
 
 @HiltViewModel
@@ -35,21 +35,27 @@ class FareNegotiationViewModel @Inject constructor(
     private val acceptFareUseCase: AcceptFareUseCase,
     private val submitCounterOfferUseCase: SubmitCounterOfferUseCase,
     private val matchRideUseCase: MatchRideUseCase,
-    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NegotiationState())
     val uiState: StateFlow<NegotiationState> = _uiState.asStateFlow()
 
-    fun updateRideDetails(pickup: String, dropoff: String, proposedFare: String) {
+    fun updateRideDetails(rideId: String, pickup: String, dropoff: String, proposedFare: String) {
         _uiState.value = _uiState.value.copy(
+            rideId = rideId,
             pickup = pickup,
             dropoff = dropoff,
-            proposedFare = proposedFare
+            proposedFare = proposedFare,
+            error = null,
         )
     }
 
     fun acceptFare() {
+        val rideId = _uiState.value.rideId
+        if (rideId.isBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Missing ride. Please start again.")
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 negotiationStatus = NegotiationStatus.Accepted,
@@ -59,11 +65,12 @@ class FareNegotiationViewModel @Inject constructor(
 
             try {
                 val agreedFare = _uiState.value.proposedFare.toDoubleOrNull() ?: 0.0
-                // Use a placeholder rideId from SavedStateHandle if available
-                val rideId = savedStateHandle.get<String>("rideId") ?: "unknown_ride"
-                acceptFareUseCase(rideId, agreedFare)
+                val acceptedRide = acceptFareUseCase(rideId, agreedFare)
+                // Wire the matching use case; a MATCHED result confirms the driver assignment.
+                val matched = matchRideUseCase(rideId)
                 _uiState.value = _uiState.value.copy(
-                    negotiationStatus = NegotiationStatus.Matched,
+                    proposedFare = "%.2f".format(acceptedRide.proposedFare),
+                    negotiationStatus = if (matched.status == "MATCHED") NegotiationStatus.Matched else NegotiationStatus.Accepted,
                     isLoading = false
                 )
             } catch (e: Exception) {
@@ -83,8 +90,13 @@ class FareNegotiationViewModel @Inject constructor(
     fun submitCounterOffer() {
         if (_uiState.value.counterOffer.isBlank()) {
             _uiState.value = _uiState.value.copy(
-                error = "Counter offer cannot be empty."
+                error = "Counter offer cannot be empty.",
             )
+            return
+        }
+        val rideId = _uiState.value.rideId
+        if (rideId.isBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Missing ride. Please start again.")
             return
         }
 
@@ -97,7 +109,6 @@ class FareNegotiationViewModel @Inject constructor(
 
             try {
                 val counterOfferAmount = _uiState.value.counterOffer.toDoubleOrNull() ?: 0.0
-                val rideId = savedStateHandle.get<String>("rideId") ?: "unknown_ride"
                 submitCounterOfferUseCase(rideId, counterOfferAmount)
                 _uiState.value = _uiState.value.copy(
                     negotiationStatus = NegotiationStatus.Pending,

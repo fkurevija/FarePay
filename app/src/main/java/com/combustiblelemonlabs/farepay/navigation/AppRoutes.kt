@@ -12,7 +12,8 @@ object RideRequestRoute
 data class FareNegotiationRoute(
     val pickup: String = "",
     val dropoff: String = "",
-    val proposedFare: String = ""
+    val proposedFare: String = "",
+    val rideId: String = ""
 )
 
 @Serializable
@@ -20,7 +21,5 @@ data class RideStatusRoute(
     val pickup: String = "",
     val dropoff: String = "",
     val agreedFare: String = "",
-    val driverName: String = "Driver",
-    val driverRating: Float = 4.8f,
-    val vehicleInfo: String = "",
+    val rideId: String = "",
 )
