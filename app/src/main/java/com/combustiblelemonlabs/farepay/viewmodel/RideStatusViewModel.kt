@@ -55,8 +55,6 @@ class RideStatusViewModel @Inject constructor(
             agreedFare = agreedFare,
         )
         viewModelScope.launch {
-            // Load authoritative ride + driver data from the data layer (single source),
-            // overriding route-provided values so the screen is driven by the repository.
             val ride = runCatching { getRideUseCase(rideId) }.getOrNull()
             val driver = runCatching { rideRepository.getDriverProfile(rideId) }.getOrNull()
             _uiState.value = _uiState.value.copy(
@@ -77,8 +75,7 @@ class RideStatusViewModel @Inject constructor(
                 try {
                     val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "ACCEPTED")
-                } catch (e: Exception) {
-                    // Rollback status on error
+                } catch (_: Exception) {
                     _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Requested)
                 }
             }
@@ -92,8 +89,7 @@ class RideStatusViewModel @Inject constructor(
                 try {
                     val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "IN_PROGRESS")
-                } catch (e: Exception) {
-                    // Rollback status on error
+                } catch (_: Exception) {
                     _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Accepted)
                 }
             }
@@ -107,15 +103,24 @@ class RideStatusViewModel @Inject constructor(
                 try {
                     val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "COMPLETED")
-                } catch (e: Exception) {
-                    // Rollback status on error
+                } catch (_: Exception) {
                     _uiState.value = _uiState.value.copy(currentStatus = RideStatus.InProgress)
                 }
             }
         }
     }
 
-    fun resetRide() {
-        _uiState.value = RideStatusState()
+    fun getTripDetailsForSharing(): String {
+        val state = _uiState.value
+        return listOf(
+            "FarePay Trip Details",
+            "------------------",
+            "Pickup: " + state.pickup.ifEmpty { "Not set" },
+            "Dropoff: " + state.dropoff.ifEmpty { "Not set" },
+            "Agreed Fare: " + state.agreedFare.ifEmpty { "Not set" },
+            "Driver: " + state.driverName.ifEmpty { "Not assigned" },
+            "Driver Rating: " + state.driverRating.toString() + " stars",
+            "Vehicle: " + state.vehicleInfo.ifEmpty { "Not available" },
+        ).joinToString(separator = "\n")
     }
 }

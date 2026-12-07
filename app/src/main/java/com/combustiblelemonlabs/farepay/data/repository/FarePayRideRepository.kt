@@ -4,11 +4,12 @@ import android.util.Log
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Hilt-injected implementation of [RideRepository].
@@ -48,6 +49,12 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
         Log.d(TAG, "Fetching ride: $rideId")
         simulateNetworkDelay()
         return _rides[rideId]
+    }
+
+    override suspend fun getRides(): List<RideRequest> {
+        Log.d(TAG, "Fetching all rides")
+        simulateNetworkDelay()
+        return _rides.values.toList()
     }
 
     override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
@@ -98,5 +105,5 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
         agreedFare = 0.0,
     )
 
-    private suspend fun simulateNetworkDelay() = delay(NETWORK_DELAY_MS)
+    private suspend fun simulateNetworkDelay() = delay(NETWORK_DELAY_MS.milliseconds)
 }

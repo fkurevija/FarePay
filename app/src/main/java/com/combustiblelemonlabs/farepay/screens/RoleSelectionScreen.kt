@@ -29,6 +29,7 @@ import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 fun RoleSelectionScreen(
     onRiderSelected: () -> Unit,
     onDriverSelected: () -> Unit,
+    onTripHistorySelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -38,7 +39,7 @@ fun RoleSelectionScreen(
                 title = {
                     Text(text = stringResource(R.string.role_selection_title))
                 },
-                colors = TopAppBarDefaults.mediumTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
@@ -57,19 +58,33 @@ fun RoleSelectionScreen(
                 modifier = Modifier.padding(bottom = 40.dp),
             )
 
+            RoleOptionCard(
+                title = stringResource(R.string.role_trip_history),
+                subtitle = stringResource(R.string.role_trip_history_subtitle),
+                onClick = onTripHistorySelected,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 16.dp),
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 RoleOptionCard(
                     title = stringResource(R.string.role_rider),
                     subtitle = stringResource(R.string.role_rider_subtitle),
                     onClick = onRiderSelected,
+                    modifier = Modifier.weight(1f),
                 )
                 RoleOptionCard(
                     title = stringResource(R.string.role_driver),
                     subtitle = stringResource(R.string.role_driver_subtitle),
                     onClick = onDriverSelected,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -81,18 +96,17 @@ private fun RoleOptionCard(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = modifier.clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,6 +131,7 @@ fun RoleSelectionPreview() {
         RoleSelectionScreen(
             onRiderSelected = {},
             onDriverSelected = {},
+            onTripHistorySelected = {},
         )
     }
 }

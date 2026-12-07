@@ -28,6 +28,13 @@ interface RideRepository {
     suspend fun getRide(rideId: String): RideRequest?
 
     /**
+     * Retrieves all ride requests.
+     *
+     * @return a list of [RideRequest]
+     */
+    suspend fun getRides(): List<RideRequest> = emptyList()
+
+    /**
      * Accepts a proposed fare for a ride.
      *
      * @param rideId the ID of the ride

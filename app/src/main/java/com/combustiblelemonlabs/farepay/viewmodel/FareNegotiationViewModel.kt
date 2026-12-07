@@ -73,7 +73,7 @@ class FareNegotiationViewModel @Inject constructor(
                     negotiationStatus = if (matched.status == "MATCHED") NegotiationStatus.Matched else NegotiationStatus.Accepted,
                     isLoading = false
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
                     negotiationStatus = NegotiationStatus.Rejected,
                     isLoading = false,
@@ -84,13 +84,45 @@ class FareNegotiationViewModel @Inject constructor(
     }
 
     fun updateCounterOffer(counterOffer: String) {
-        _uiState.value = _uiState.value.copy(counterOffer = counterOffer)
+        _uiState.value = _uiState.value.copy(counterOffer = counterOffer, error = null)
+    }
+
+    fun adjustCounterOffer(delta: Double) {
+        val currentState = _uiState.value
+        val currentAmount = currentState.counterOffer.replace("$", "").trim().toDoubleOrNull()
+            ?: currentState.proposedFare.replace("$", "").trim().toDoubleOrNull()
+            ?: 0.0
+        val newAmount = (currentAmount + delta).coerceAtLeast(0.0)
+        _uiState.value = currentState.copy(
+            counterOffer = "%.2f".format(newAmount),
+            error = null
+        )
+    }
+
+    fun adjustCounterOfferPercent(percent: Int) {
+        val currentState = _uiState.value
+        val currentAmount = currentState.counterOffer.replace("$", "").trim().toDoubleOrNull()
+            ?: currentState.proposedFare.replace("$", "").trim().toDoubleOrNull()
+            ?: 0.0
+        val newAmount = (currentAmount * (1.0 + percent / 100.0)).coerceAtLeast(0.0)
+        _uiState.value = currentState.copy(
+            counterOffer = "%.2f".format(newAmount),
+            error = null
+        )
     }
 
     fun submitCounterOffer() {
-        if (_uiState.value.counterOffer.isBlank()) {
+        val counterStr = _uiState.value.counterOffer.trim()
+        if (counterStr.isEmpty()) {
             _uiState.value = _uiState.value.copy(
                 error = "Counter offer cannot be empty.",
+            )
+            return
+        }
+        val counterAmount = counterStr.toDoubleOrNull()
+        if (counterAmount == null || counterAmount <= 0.0) {
+            _uiState.value = _uiState.value.copy(
+                error = "Please enter a valid counter-offer amount greater than 0.",
             )
             return
         }
@@ -108,13 +140,13 @@ class FareNegotiationViewModel @Inject constructor(
             )
 
             try {
-                val counterOfferAmount = _uiState.value.counterOffer.toDoubleOrNull() ?: 0.0
-                submitCounterOfferUseCase(rideId, counterOfferAmount)
+                submitCounterOfferUseCase(rideId, counterAmount)
                 _uiState.value = _uiState.value.copy(
                     negotiationStatus = NegotiationStatus.Pending,
-                    isLoading = false
+                    isLoading = false,
+                    counterOffer = ""
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
                     negotiationStatus = NegotiationStatus.Rejected,
                     isLoading = false,

@@ -61,4 +61,39 @@
     <string name="ride_status_in_progress_subtitle">Your driver has picked you up</string>
     <string name="ride_status_completed_title">Ride Completed</string>
     <string name="ride_status_completed_subtitle">Thank you for riding with FarePay</string>
+
+    <!-- Driver Dashboard Strings -->
+    <string name="driver_dashboard_title">Driver Dashboard</string>
+    <string name="driver_dashboard_empty">No ride requests available</string>
+    <string name="driver_dashboard_select_button">Negotiate</string>
+
+    <!-- Status Notification Banner -->
+    <string name="banner_dismiss">Dismiss</string>
+
+    <!-- Ride History / Trip History Strings -->
+    <string name="role_trip_history">Trip History</string>
+    <string name="role_trip_history_subtitle">View your past completed rides</string>
+
+    <!-- Ride History Strings -->
+    <string name="ride_history_title">Trip History</string>
+    <string name="ride_history_empty">No completed rides yet</string>
+    <string name="ride_history_empty_content_desc">Empty history icon</string>
+    <string name="ride_history_route_content_desc">Route icon</string>
+    <string name="ride_history_date_label">Date</string>
+    <string name="ride_history_pickup_label">Pickup</string>
+    <string name="ride_history_dropoff_label">Dropoff</string>
+    <string name="ride_history_fare_label">Fare</string>
+    <string name="ride_history_driver_label">Driver</string>
+    <string name="ride_history_rating_content_desc">Driver rating icon</string>
+
+    <!-- Safety / Share Trip Strings -->
+    <string name="share_trip_button">Share Trip Details</string>
+    <string name="share_trip_title">Share Trip Details</string>
+    <string name="share_trip_content_desc">Share trip details icon</string>
+    <string name="sos_button">SOS</string>
+    <string name="sos_content_desc">Emergency SOS icon</string>
+    <string name="sos_dialog_title">Emergency SOS</string>
+    <string name="sos_dialog_message">Confirm emergency alert? This will notify emergency contacts with your trip details.</string>
+    <string name="sos_confirm_button">Confirm SOS</string>
+    <string name="sos_cancel_button">Cancel</string>
 </resources>

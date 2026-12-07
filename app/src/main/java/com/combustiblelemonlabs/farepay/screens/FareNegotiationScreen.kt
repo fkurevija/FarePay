@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,25 +8,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -70,7 +73,7 @@ fun FareNegotiationScreen(
                 title = {
                     Text(text = stringResource(R.string.fare_negotiation_title))
                 },
-                colors = TopAppBarDefaults.mediumTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
@@ -96,7 +99,9 @@ fun FareNegotiationScreen(
                 ),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -177,6 +182,52 @@ fun FareNegotiationScreen(
                 },
                 singleLine = true,
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOffer(1.0) },
+                    label = { Text("+$1") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOffer(2.0) },
+                    label = { Text("+$2") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOffer(5.0) },
+                    label = { Text("+$5") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOffer(-1.0) },
+                    label = { Text("-$1") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOffer(-2.0) },
+                    label = { Text("-$2") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOfferPercent(10) },
+                    label = { Text("+10%") }
+                )
+                SuggestionChip(
+                    onClick = { viewModel.adjustCounterOfferPercent(-10) },
+                    label = { Text("-10%") }
+                )
+            }
+
+            if (uiState.error != null) {
+                Text(
+                    text = uiState.error ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             when (uiState.negotiationStatus) {
                 NegotiationStatus.Pending -> {

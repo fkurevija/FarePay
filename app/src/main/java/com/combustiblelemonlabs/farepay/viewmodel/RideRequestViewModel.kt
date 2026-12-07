@@ -32,19 +32,38 @@ class RideRequestViewModel @Inject constructor(
     val uiState: StateFlow<RideRequestState> = _uiState.asStateFlow()
 
     fun updatePickup(pickup: String) {
-        _uiState.value = _uiState.value.copy(pickup = pickup)
+        _uiState.value = _uiState.value.copy(pickup = pickup, error = null)
     }
 
     fun updateDropoff(dropoff: String) {
-        _uiState.value = _uiState.value.copy(dropoff = dropoff)
+        _uiState.value = _uiState.value.copy(dropoff = dropoff, error = null)
     }
 
     fun updateProposedFare(proposedFare: String) {
-        _uiState.value = _uiState.value.copy(proposedFare = proposedFare)
+        _uiState.value = _uiState.value.copy(proposedFare = proposedFare, error = null)
     }
 
     fun postRideRequest() {
         if (_uiState.value.isLoading) return
+        val pickup = _uiState.value.pickup.trim()
+        val dropoff = _uiState.value.dropoff.trim()
+        val fareStr = _uiState.value.proposedFare.trim()
+
+        if (pickup.isEmpty()) {
+            _uiState.value = _uiState.value.copy(error = "Pickup location cannot be empty.")
+            return
+        }
+        if (dropoff.isEmpty()) {
+            _uiState.value = _uiState.value.copy(error = "Dropoff location cannot be empty.")
+            return
+        }
+        val fare = fareStr.toDoubleOrNull()
+        if (fare == null || fare <= 0.0) {
+            _uiState.value =
+                _uiState.value.copy(error = "Please enter a valid fare amount greater than 0.")
+            return
+        }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
@@ -54,9 +73,9 @@ class RideRequestViewModel @Inject constructor(
                 val rideId = UUID.randomUUID().toString()
                 val rideRequest = RideRequest(
                     id = rideId,
-                    pickup = _uiState.value.pickup,
-                    dropoff = _uiState.value.dropoff,
-                    proposedFare = _uiState.value.proposedFare.toDoubleOrNull() ?: 0.0,
+                    pickup = pickup,
+                    dropoff = dropoff,
+                    proposedFare = fare,
                     status = "PENDING",
                 )
                 val createdRequest = createRideRequestUseCase(rideRequest)
@@ -65,7 +84,7 @@ class RideRequestViewModel @Inject constructor(
                     rideId = createdRequest.id,
                     createdRideId = createdRequest.id,
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = "Failed to post ride request. Please try again.",

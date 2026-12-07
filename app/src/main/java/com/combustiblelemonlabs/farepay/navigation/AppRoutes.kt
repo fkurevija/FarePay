@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 object RoleSelectionRoute
 
 @Serializable
+object DriverDashboardRoute
+
+@Serializable
 object RideRequestRoute
 
 @Serializable
@@ -23,3 +26,6 @@ data class RideStatusRoute(
     val agreedFare: String = "",
     val rideId: String = "",
 )
+
+@Serializable
+object RideHistoryRoute

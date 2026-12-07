@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,24 +10,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,10 +45,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
-import com.combustiblelemonlabs.farepay.viewmodel.RideStatusViewModel
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
+import com.combustiblelemonlabs.farepay.viewmodel.RideStatusViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdaptiveRideStatusScreen(
     modifier: Modifier = Modifier,
@@ -49,6 +59,8 @@ fun AdaptiveRideStatusScreen(
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val isTablet = isTabletSize()
+    val context = LocalContext.current
+    val shareTripTitle = stringResource(R.string.share_trip_title)
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -59,11 +71,38 @@ fun AdaptiveRideStatusScreen(
         )
     }
 
+    /** Shares trip details via the system share intent. */
+    fun onShareTrip() {
+        val details = viewModel.getTripDetailsForSharing()
+        val sendIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, shareTripTitle)
+            putExtra(Intent.EXTRA_TEXT, details)
+        }
+        context.startActivity(
+            Intent.createChooser(
+                sendIntent,
+                shareTripTitle,
+            )
+        )
+    }
+
+    /** Simulates triggering an emergency SOS alert. */
+    fun triggerSosAlert() {
+        val details = viewModel.getTripDetailsForSharing()
+        context.sendBroadcast(Intent("com.combustiblelemonlabs.farepay.SOS_ALERT").apply {
+            putExtra("tripDetails", details)
+        })
+    }
+
     if (isTablet) {
         AdaptiveRideStatusTablet(
             uiState = uiState,
             viewModel = viewModel,
             modifier = modifier,
+            onShareTrip = ::onShareTrip,
+            triggerSosAlert = ::triggerSosAlert,
         )
     } else {
         RideStatusScreen(
@@ -76,13 +115,16 @@ fun AdaptiveRideStatusScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdaptiveRideStatusTablet(
     uiState: com.combustiblelemonlabs.farepay.viewmodel.RideStatusState,
     viewModel: RideStatusViewModel,
     modifier: Modifier,
+    onShareTrip: () -> Unit,
+    triggerSosAlert: () -> Unit,
 ) {
+    var showSosDialog by remember { mutableStateOf(false) }
+
     androidx.compose.material3.Scaffold(
         modifier = modifier,
     ) { innerPadding ->
@@ -108,7 +150,11 @@ private fun AdaptiveRideStatusTablet(
                 )
             }
 
-            Divider(modifier = Modifier.fillMaxHeight().width(1.dp))
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp)
+            )
 
             // Right pane: Status Stepper and Action Buttons
             Column(
@@ -170,7 +216,11 @@ private fun AdaptiveRideStatusTablet(
                     )
                 }
 
-                Divider(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+                HorizontalDivider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                )
 
                 // Status-specific Action Button
                 when (uiState.currentStatus) {
@@ -205,6 +255,87 @@ private fun AdaptiveRideStatusTablet(
                         // No action button for completed state
                     }
                 }
+
+                // Safety / Share Trip Controls
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(
+                        onClick = { onShareTrip() },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.share_trip_content_desc),
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .padding(end = 4.dp),
+                            )
+                            Text(text = stringResource(R.string.share_trip_button))
+                        }
+                    }
+
+                    ElevatedButton(
+                        onClick = { showSosDialog = true },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.elevatedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = stringResource(R.string.sos_content_desc),
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .padding(end = 4.dp),
+                            )
+                            Text(text = stringResource(R.string.sos_button))
+                        }
+                    }
+                }
+
+                // SOS Confirmation Dialog
+                if (showSosDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showSosDialog = false },
+                        title = {
+                            Text(text = stringResource(R.string.sos_dialog_title))
+                        },
+                        text = {
+                            Text(text = stringResource(R.string.sos_dialog_message))
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    showSosDialog = false
+                                    triggerSosAlert()
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.sos_confirm_button))
+                            }
+                        },
+                        dismissButton = {
+                            Button(
+                                onClick = { showSosDialog = false },
+                            ) {
+                                Text(text = stringResource(R.string.sos_cancel_button))
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -223,7 +354,9 @@ private fun RideDetailsCard(
     vehicleInfo: String,
 ) {
     Card(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
@@ -262,7 +395,7 @@ private fun RideDetailsCard(
                 }
             }
 
-            Divider(modifier = Modifier.fillMaxWidth())
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -289,7 +422,7 @@ private fun RideDetailsCard(
                 }
             }
 
-            Divider(modifier = Modifier.fillMaxWidth())
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -317,7 +450,7 @@ private fun RideDetailsCard(
                 }
             }
 
-            Divider(modifier = Modifier.fillMaxWidth())
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -343,7 +476,7 @@ private fun RideDetailsCard(
             }
 
             if (vehicleInfo.isNotEmpty()) {
-                Divider(modifier = Modifier.fillMaxWidth())
+                HorizontalDivider(modifier = Modifier.fillMaxWidth())
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
