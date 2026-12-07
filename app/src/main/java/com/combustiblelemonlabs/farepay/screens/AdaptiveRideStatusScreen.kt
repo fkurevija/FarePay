@@ -40,11 +40,11 @@ import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdaptiveRideStatusScreen(
+    modifier: Modifier = Modifier,
     rideId: String = "",
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-    modifier: Modifier = Modifier,
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()

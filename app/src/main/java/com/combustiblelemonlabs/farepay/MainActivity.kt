@@ -7,10 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -65,16 +67,21 @@ fun FarePayNavHost() {
             )
         },
     ) { paddingValues ->
-        NavHost(
-            navController = navController,
-            startDestination = RoleSelectionRoute,
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
-            composable<RoleSelectionRoute> {
-                RoleSelectionScreen(
-                    onRiderSelected = { navController.navigate(RideRequestRoute) },
-                    onDriverSelected = { navController.navigate(FareNegotiationRoute) },
-                )
-            }
+            NavHost(
+                navController = navController,
+                startDestination = RoleSelectionRoute,
+            ) {
+                composable<RoleSelectionRoute> {
+                    RoleSelectionScreen(
+                        onRiderSelected = { navController.navigate(RideRequestRoute) },
+                        onDriverSelected = { navController.navigate(FareNegotiationRoute()) },
+                    )
+                }
 
             composable<RideRequestRoute> {
                 RideRequestScreen(
@@ -112,6 +119,7 @@ fun FarePayNavHost() {
             }
         }
     }
+}
 }
 
 @Preview(showBackground = true, name = "Main Activity Preview - Phone")

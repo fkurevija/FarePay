@@ -42,8 +42,8 @@ import com.combustiblelemonlabs.farepay.viewmodel.NegotiationStatus
 @Composable
 fun FareNegotiationScreen(
     fareNegotiationRoute: FareNegotiationRoute,
-    onMatched: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onMatched: () -> Unit = {},
 ) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
