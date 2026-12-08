@@ -2,8 +2,8 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.combustiblelemonlabs.farepay.data.repository.RideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.RideHistory
+import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +20,11 @@ class RideHistoryViewModel @Inject constructor(
     val rideHistory: StateFlow<List<RideHistory>> = _rideHistory.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            rideHistoryRepository.observeCompletedRides().collect { rides ->
+                _rideHistory.value = rides
+            }
+        }
         loadHistory()
     }
 

@@ -6,13 +6,13 @@
   <img src="https://img.shields.io/badge/License-Proprietary-red.svg?style=for-the-badge" alt="License" />
 </p>
 
-A ride-negotiation Android app built with Kotlin and Jetpack Compose (Material 3) and Navigation 3. A Rider picks a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through its status lifecycle.
+A ride-negotiation Android app built with Kotlin and Jetpack Compose (Material 3) and Navigation 2 (`NavHost`). A Rider picks a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through its status lifecycle.
 
-> Status: functional prototype / MVP. Ride matching and negotiation are simulated in-process (no backend or data layer yet). See [ARCHITECTURAL_REVIEW.md](ARCHITECTURAL_REVIEW.md) for the full architecture analysis and recommendations.
+> Status: functional prototype / MVP. Ride matching and negotiation are simulated in-process with in-memory repositories (no backend). See [ARCHITECTURAL_REVIEW.md](ARCHITECTURAL_REVIEW.md) for the full architecture analysis and recommendations.
 
 ## Tech stack
 
-- Kotlin, Jetpack Compose (Material 3), Navigation 3 (type-safe `@Serializable` routes)
+- Kotlin, Jetpack Compose (Material 3), Navigation 2 (`NavHost`) with type-safe `@Serializable` routes
 - Hilt for dependency injection
 - minSdk 26, compile/target SDK 37
 
@@ -20,11 +20,19 @@ A ride-negotiation Android app built with Kotlin and Jetpack Compose (Material 3
 
 ```
 app/src/main/java/com/combustiblelemonlabs/farepay/
-  MainActivity.kt              # app shell + Navigation 3 host
+  MainActivity.kt              # app shell + Navigation host
   navigation/AppRoutes.kt      # type-safe routes
-  screens/                     # RoleSelection, RideRequest, FareNegotiation, RideStatus
-  viewmodel/                   # request / negotiation / status state machines
+  data/repository/             # in-memory ride / negotiation / history implementations
+  di/FarePayModule.kt          # Hilt bindings
+  domain/model/                # RideRequest, RideStatus, NegotiationState, RideHistory
+  domain/repository/           # repository interfaces
+  domain/usecase/              # create / match / accept / counter-offer / status use cases
+  screens/                     # RoleSelection, RideRequest, FareNegotiation, RideStatus,
+                               # DriverDashboard, RideHistory + Adaptive* tablet variants
+  viewmodel/                   # request / negotiation / status / dashboard / history state machines
   ui/theme/                    # Compose theme (Theme, Color, Type)
+  ui/components/               # shared components (e.g. status banner)
+  ui/utils/                    # window-size helpers
 ```
 
 ## 🤖 AI Disclosure

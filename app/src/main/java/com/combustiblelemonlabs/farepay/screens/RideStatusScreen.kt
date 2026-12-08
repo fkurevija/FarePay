@@ -1,6 +1,8 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -22,9 +25,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,15 +45,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
+import com.combustiblelemonlabs.farepay.viewmodel.RideStatusState
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatusViewModel
+
+fun shareTripDetails(
+    context: Context,
+    details: String,
+    shareTripTitle: String,
+) {
+    val sendIntent = Intent().apply {
+        action = Intent.ACTION_SEND
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, shareTripTitle)
+        putExtra(Intent.EXTRA_TEXT, details)
+    }
+    context.startActivity(
+        Intent.createChooser(sendIntent, shareTripTitle)
+    )
+}
+
+fun sendSosBroadcast(
+    context: Context,
+    details: String,
+) {
+    context.sendBroadcast(
+        Intent("com.combustiblelemonlabs.farepay.SOS_ALERT").apply {
+            setPackage(context.packageName)
+            putExtra("tripDetails", details)
+        }
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,12 +97,18 @@ fun RideStatusScreen(
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
+    onStatusMessage: (String) -> Unit = {},
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showSosDialog by remember { mutableStateOf(false) }
     val shareTripTitle = stringResource(R.string.share_trip_title)
+
+    val requestedMsg = stringResource(R.string.banner_ride_requested)
+    val acceptedMsg = stringResource(R.string.banner_ride_accepted)
+    val inProgressMsg = stringResource(R.string.banner_ride_in_progress)
+    val completedMsg = stringResource(R.string.banner_ride_completed)
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -74,30 +119,13 @@ fun RideStatusScreen(
         )
     }
 
-    /** Shares trip details via the system share intent. */
-    fun onShareTrip() {
-        val details = viewModel.getTripDetailsForSharing()
-        val sendIntent = Intent().apply {
-            action = Intent.ACTION_SEND
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, shareTripTitle)
-            putExtra(Intent.EXTRA_TEXT, details)
+    LaunchedEffect(uiState.currentStatus) {
+        when (uiState.currentStatus) {
+            RideStatus.Requested -> onStatusMessage(requestedMsg)
+            RideStatus.Accepted -> onStatusMessage(acceptedMsg)
+            RideStatus.InProgress -> onStatusMessage(inProgressMsg)
+            RideStatus.Completed -> onStatusMessage(completedMsg)
         }
-        context.startActivity(
-            Intent.createChooser(
-                sendIntent,
-                shareTripTitle,
-            )
-        )
-    }
-
-    /** Simulates triggering an emergency SOS alert. */
-    fun triggerSosAlert() {
-        val details = viewModel.getTripDetailsForSharing()
-        // Simulated emergency alert: in a real app this would dispatch to emergency contacts.
-        context.sendBroadcast(Intent("com.combustiblelemonlabs.farepay.SOS_ALERT").apply {
-            putExtra("tripDetails", details)
-        })
     }
 
     Scaffold(
@@ -116,281 +144,329 @@ fun RideStatusScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Status Stepper / Timeline
             RideStatusStepper(currentStatus = uiState.currentStatus)
 
-            // Ride Details Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = androidx.compose.material3.CardDefaults.cardColors(
+                colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ),
             ) {
-                Column(
+                RideDetailsRows(
+                    pickup = uiState.pickup,
+                    dropoff = uiState.dropoff,
+                    agreedFare = uiState.agreedFare,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Route,
-                            contentDescription = stringResource(R.string.ride_status_pickup_content_desc),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.ride_status_pickup_label),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Text(
-                                text = uiState.pickup,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                                ),
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Route,
-                            contentDescription = stringResource(R.string.ride_status_dropoff_content_desc),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.ride_status_dropoff_label),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Text(
-                                text = uiState.dropoff,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                                ),
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = stringResource(R.string.ride_status_fare_content_desc),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.ride_status_fare_label),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Text(
-                                text = uiState.agreedFare,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                ),
-                            )
-                        }
-                    }
-                }
+                )
             }
 
-            // Status Message
             StatusMessage(currentStatus = uiState.currentStatus)
 
-            // Driver/Rider Info Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = androidx.compose.material3.CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = stringResource(R.string.ride_status_driver_content_desc),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column {
-                            Text(
-                                text = uiState.driverName,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = "${uiState.driverRating} ★",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+            DriverInfoCard(
+                driverName = uiState.driverName,
+                driverRating = uiState.driverRating,
+                vehicleInfo = uiState.vehicleInfo,
+            )
 
-                    if (uiState.vehicleInfo.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DirectionsCar,
-                                contentDescription = stringResource(R.string.ride_status_vehicle_content_desc),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            Text(
-                                text = uiState.vehicleInfo,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-            }
+            RideStatusActionSection(
+                uiState = uiState,
+                onAcceptRide = viewModel::acceptRide,
+                onStartRide = viewModel::startRide,
+                onCompleteRide = viewModel::completeRide,
+            )
 
-            // Status-specific Action Button
-            when (uiState.currentStatus) {
-                RideStatus.Requested -> {
-                    Button(
-                        onClick = { viewModel.acceptRide() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.ride_status_accept_button))
-                    }
-                }
+            SafetyControlsRow(
+                onShareTrip = {
+                    shareTripDetails(
+                        context = context,
+                        details = viewModel.getTripDetailsForSharing(),
+                        shareTripTitle = shareTripTitle,
+                    )
+                },
+                onSosClick = { showSosDialog = true },
+            )
 
-                RideStatus.Accepted -> {
-                    Button(
-                        onClick = { viewModel.startRide() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.ride_status_start_ride_button))
-                    }
-                }
-
-                RideStatus.InProgress -> {
-                    Button(
-                        onClick = { viewModel.completeRide() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.ride_status_complete_ride_button))
-                    }
-                }
-
-                RideStatus.Completed -> {
-                    // No action button for completed state
-                }
-            }
-
-            // Safety / Share Trip Controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalButton(
-                    onClick = { onShareTrip() },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.share_trip_content_desc),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .padding(end = 4.dp),
-                        )
-                        Text(text = stringResource(R.string.share_trip_button))
-                    }
-                }
-
-                ElevatedButton(
-                    onClick = { showSosDialog = true },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = stringResource(R.string.sos_content_desc),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .padding(end = 4.dp),
-                        )
-                        Text(text = stringResource(R.string.sos_button))
-                    }
-                }
-            }
-
-            // SOS Confirmation Dialog
             if (showSosDialog) {
-                AlertDialog(
-                    onDismissRequest = { showSosDialog = false },
-                    title = {
-                        Text(text = stringResource(R.string.sos_dialog_title))
+                SosConfirmationDialog(
+                    onConfirm = {
+                        showSosDialog = false
+                        sendSosBroadcast(
+                            context = context,
+                            details = viewModel.getTripDetailsForSharing(),
+                        )
                     },
-                    text = {
-                        Text(text = stringResource(R.string.sos_dialog_message))
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                showSosDialog = false
-                                triggerSosAlert()
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.sos_confirm_button))
-                        }
-                    },
-                    dismissButton = {
-                        Button(
-                            onClick = { showSosDialog = false },
-                        ) {
-                            Text(text = stringResource(R.string.sos_cancel_button))
-                        }
-                    },
+                    onDismiss = { showSosDialog = false },
                 )
             }
         }
     }
+}
+
+@Composable
+fun RideDetailsRows(
+    pickup: String,
+    dropoff: String,
+    agreedFare: String,
+    modifier: Modifier = Modifier,
+    showDividers: Boolean = false,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RideDetailRow(
+            icon = Icons.Default.Route,
+            iconContentDesc = stringResource(R.string.ride_status_pickup_content_desc),
+            label = stringResource(R.string.ride_status_pickup_label),
+            value = pickup,
+        )
+        if (showDividers) HorizontalDivider(modifier = Modifier.fillMaxWidth())
+        RideDetailRow(
+            icon = Icons.Default.Route,
+            iconContentDesc = stringResource(R.string.ride_status_dropoff_content_desc),
+            label = stringResource(R.string.ride_status_dropoff_label),
+            value = dropoff,
+        )
+        if (showDividers) HorizontalDivider(modifier = Modifier.fillMaxWidth())
+        RideDetailRow(
+            icon = Icons.Default.CheckCircle,
+            iconContentDesc = stringResource(R.string.ride_status_fare_content_desc),
+            label = stringResource(R.string.ride_status_fare_label),
+            value = agreedFare,
+            highlightValue = true,
+        )
+    }
+}
+
+@Composable
+private fun RideDetailRow(
+    icon: ImageVector,
+    iconContentDesc: String,
+    label: String,
+    value: String,
+    highlightValue: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = iconContentDesc,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = if (highlightValue) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+fun DriverInfoCard(
+    driverName: String,
+    driverRating: Float,
+    vehicleInfo: String,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = stringResource(R.string.ride_status_driver_content_desc),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column {
+                    Text(
+                        text = driverName,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "$driverRating ★",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (vehicleInfo.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DirectionsCar,
+                        contentDescription = stringResource(R.string.ride_status_vehicle_content_desc),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        text = vehicleInfo,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RideStatusActionSection(
+    uiState: RideStatusState,
+    onAcceptRide: () -> Unit,
+    onStartRide: () -> Unit,
+    onCompleteRide: () -> Unit,
+) {
+    if (uiState.error != null) {
+        Text(
+            text = uiState.error,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    when (uiState.currentStatus) {
+        RideStatus.Requested -> {
+            Button(
+                onClick = onAcceptRide,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.ride_status_accept_button))
+            }
+        }
+
+        RideStatus.Accepted -> {
+            Button(
+                onClick = onStartRide,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.ride_status_start_ride_button))
+            }
+        }
+
+        RideStatus.InProgress -> {
+            Button(
+                onClick = onCompleteRide,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.ride_status_complete_ride_button))
+            }
+        }
+
+        RideStatus.Completed -> Unit
+    }
+}
+
+@Composable
+fun SafetyControlsRow(
+    onShareTrip: () -> Unit,
+    onSosClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(
+            onClick = onShareTrip,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = stringResource(R.string.share_trip_content_desc),
+                modifier = Modifier
+                    .size(20.dp)
+                    .padding(end = 4.dp),
+            )
+            Text(text = stringResource(R.string.share_trip_button))
+        }
+
+        ElevatedButton(
+            onClick = onSosClick,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.elevatedButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = stringResource(R.string.sos_content_desc),
+                modifier = Modifier
+                    .size(20.dp)
+                    .padding(end = 4.dp),
+            )
+            Text(text = stringResource(R.string.sos_button))
+        }
+    }
+}
+
+@Composable
+fun SosConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(R.string.sos_dialog_title))
+        },
+        text = {
+            Text(text = stringResource(R.string.sos_dialog_message))
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text(text = stringResource(R.string.sos_confirm_button))
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text(text = stringResource(R.string.sos_cancel_button))
+            }
+        },
+    )
 }
 
 /**
@@ -407,33 +483,33 @@ fun RideStatusStepper(
         RideStatus.InProgress to stringResource(R.string.ride_status_in_progress_label),
         RideStatus.Completed to stringResource(R.string.ride_status_completed_label),
     )
+    val completedText = stringResource(R.string.ride_status_step_completed)
+    val currentText = stringResource(R.string.ride_status_step_current)
+    val upcomingText = stringResource(R.string.ride_status_step_upcoming)
 
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
     ) {
         statuses.forEachIndexed { index, (status, label) ->
             val isActive = status == currentStatus
             val isCompleted = status.ordinal <= currentStatus.ordinal
+            val stepStateDesc = when {
+                isActive -> currentText
+                isCompleted -> completedText
+                else -> upcomingText
+            }
 
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics(mergeDescendants = true) {
+                        stateDescription = stepStateDesc
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                // Connector line between steps
-                if (index < statuses.lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .width(4.dp)
-                            .height(24.dp)
-                            .align(Alignment.CenterHorizontally),
-                    ) {
-                        // The Box itself draws as a colored rectangle
-                    }
-                }
-
-                // Step indicator
                 Box(
                     modifier = Modifier
                         .size(32.dp)
@@ -443,6 +519,7 @@ fun RideStatusStepper(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .size(24.dp)
                                 .align(Alignment.Center),
@@ -451,24 +528,40 @@ fun RideStatusStepper(
                         Text(
                             text = (index + 1).toString(),
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                fontWeight = FontWeight.Bold,
                             ),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
                 }
 
-                // Step label
+                if (index < statuses.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(
+                                if (isCompleted) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
+                            ),
+                    )
+                }
+
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = if (isActive) androidx.compose.ui.text.font.FontWeight.Bold
-                        else androidx.compose.ui.text.font.FontWeight.Normal,
-                        color = if (isActive) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     ),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     maxLines = 2,
                 )
             }
@@ -486,7 +579,7 @@ fun StatusMessage(
 ) {
     val title: String
     val subtitle: String
-    val icon: Any
+    val icon: ImageVector
 
     when (currentStatus) {
         RideStatus.Requested -> {
@@ -529,7 +622,7 @@ fun StatusMessage(
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -542,21 +635,7 @@ fun RideStatusRequestedPreview() {
         RideStatusScreen(
             pickup = "123 Main St",
             dropoff = "456 Oak Ave",
-            agreedFare = "$15.00",
-
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "Ride Status Preview - Completed")
-@Composable
-fun RideStatusCompletedPreview() {
-    FarePayTheme {
-        RideStatusScreen(
-            pickup = "123 Main St",
-            dropoff = "456 Oak Ave",
-            agreedFare = "$15.00",
-
+            agreedFare = "15.00",
         )
     }
 }

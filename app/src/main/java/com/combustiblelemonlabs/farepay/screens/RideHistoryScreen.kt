@@ -39,6 +39,7 @@ import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.RideHistoryViewModel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +102,10 @@ fun RideHistoryScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(rideHistory) { ride ->
+                    items(
+                        items = rideHistory,
+                        key = { it.rideId },
+                    ) { ride ->
                         RideHistoryItemCard(ride = ride)
                     }
                 }
@@ -198,7 +202,7 @@ private fun RideHistoryItemCard(ride: RideHistory) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "$${ride.agreedFare}",
+                        text = "$${"%.2f".format(Locale.US, ride.agreedFare)}",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,

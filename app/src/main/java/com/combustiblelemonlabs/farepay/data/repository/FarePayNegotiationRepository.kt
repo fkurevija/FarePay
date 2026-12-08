@@ -3,11 +3,13 @@ package com.combustiblelemonlabs.farepay.data.repository
 import android.util.Log
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Hilt-injected implementation of [NegotiationRepository].
@@ -23,7 +25,7 @@ class FarePayNegotiationRepository @Inject constructor() : NegotiationRepository
         private const val NETWORK_DELAY_MS = 600L
     }
 
-    private val _negotiationFlows = mutableMapOf<String, MutableStateFlow<NegotiationState>>()
+    private val _negotiationFlows = ConcurrentHashMap<String, MutableStateFlow<NegotiationState>>()
 
     override suspend fun negotiateFare(negotiationState: NegotiationState): NegotiationState {
         Log.d(TAG, "Negotiating fare for ride: ${negotiationState.rideId}")
@@ -57,5 +59,5 @@ class FarePayNegotiationRepository @Inject constructor() : NegotiationRepository
             )
         }
 
-    private suspend fun simulateNetworkDelay() = delay(NETWORK_DELAY_MS)
+    private suspend fun simulateNetworkDelay() = delay(NETWORK_DELAY_MS.milliseconds)
 }

@@ -1,7 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,21 +18,28 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
+import com.combustiblelemonlabs.farepay.viewmodel.FareNegotiationViewModel
+import com.combustiblelemonlabs.farepay.viewmodel.NegotiationStatus
 
 @Composable
 fun AdaptiveFareNegotiationScreen(
     fareNegotiationRoute: FareNegotiationRoute,
     modifier: Modifier = Modifier,
-    onMatched: () -> Unit = {},
+    onMatched: (String) -> Unit = {},
+    onStatusMessage: (String) -> Unit = {},
 ) {
     val isTablet = isTabletSize()
 
@@ -42,13 +48,16 @@ fun AdaptiveFareNegotiationScreen(
             fareNegotiationRoute = fareNegotiationRoute,
             modifier = modifier,
             onMatched = onMatched,
+            onStatusMessage = onStatusMessage,
         )
     } else {
         FareNegotiationScreen(
-            fareNegotiationRoute = fareNegotiationRoute,
-            modifier = modifier,
-            onMatched = onMatched,
-        )
+                    fareNegotiationRoute = fareNegotiationRoute,
+                    modifier = modifier,
+                    onMatched = onMatched,
+                    onStatusMessage = onStatusMessage,
+                    showTopBar = false,
+                )
     }
 }
 
@@ -57,8 +66,37 @@ fun AdaptiveFareNegotiationScreen(
 private fun AdaptiveFareNegotiationTablet(
     fareNegotiationRoute: FareNegotiationRoute,
     modifier: Modifier,
-    onMatched: () -> Unit,
+    onMatched: (String) -> Unit,
+    onStatusMessage: (String) -> Unit,
 ) {
+    val viewModel: FareNegotiationViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+
+    val acceptedMsg = stringResource(R.string.banner_fare_accepted)
+    val rejectedMsg = stringResource(R.string.banner_counter_offer_submitted)
+    val matchedMsg = stringResource(R.string.banner_ride_matched)
+
+    LaunchedEffect(fareNegotiationRoute) {
+        viewModel.updateRideDetails(
+            rideId = fareNegotiationRoute.rideId,
+            pickup = fareNegotiationRoute.pickup,
+            dropoff = fareNegotiationRoute.dropoff,
+            proposedFare = fareNegotiationRoute.proposedFare,
+        )
+    }
+
+    LaunchedEffect(uiState.negotiationStatus) {
+        when (uiState.negotiationStatus) {
+            NegotiationStatus.Accepted -> onStatusMessage(acceptedMsg)
+            NegotiationStatus.Rejected -> onStatusMessage(rejectedMsg)
+            NegotiationStatus.Matched -> {
+                onStatusMessage(matchedMsg)
+                onMatched(uiState.proposedFare)
+            }
+            NegotiationStatus.Pending -> Unit
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -78,7 +116,6 @@ private fun AdaptiveFareNegotiationTablet(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left Pane: Ride Details / Info
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -102,15 +139,24 @@ private fun AdaptiveFareNegotiationTablet(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            text = "Pickup: ${fareNegotiationRoute.pickup}",
+                            text = stringResource(
+                                R.string.fare_negotiation_pickup_value,
+                                uiState.pickup,
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = "Dropoff: ${fareNegotiationRoute.dropoff}",
+                            text = stringResource(
+                                R.string.fare_negotiation_dropoff_value,
+                                uiState.dropoff,
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = "Proposed Fare: $${fareNegotiationRoute.proposedFare}",
+                            text = stringResource(
+                                R.string.fare_negotiation_fare_value,
+                                uiState.proposedFare.removePrefix("$"),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -125,18 +171,19 @@ private fun AdaptiveFareNegotiationTablet(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
 
-            // Right Pane: Negotiation Actions / Screen
-            Box(
+            FareNegotiationContent(
+                uiState = uiState,
+                onCounterOfferChange = viewModel::updateCounterOffer,
+                onAdjustCounterOffer = viewModel::adjustCounterOffer,
+                onAdjustCounterOfferPercent = viewModel::adjustCounterOfferPercent,
+                onAcceptFare = viewModel::acceptFare,
+                onSubmitCounterOffer = viewModel::submitCounterOffer,
+                onResetNegotiation = viewModel::resetNegotiation,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-            ) {
-                FareNegotiationScreen(
-                    fareNegotiationRoute = fareNegotiationRoute,
-                    modifier = Modifier.fillMaxSize(),
-                    onMatched = onMatched,
-                )
-            }
+                showDetailsCard = false,
+            )
         }
     }
 }
@@ -150,7 +197,7 @@ fun AdaptiveFareNegotiationPhonePreview() {
                 pickup = "123 Main St",
                 dropoff = "456 Oak Ave",
                 proposedFare = "15.00",
-                rideId = "ride_1"
+                rideId = "ride_1",
             )
         )
     }
@@ -160,7 +207,7 @@ fun AdaptiveFareNegotiationPhonePreview() {
     showBackground = true,
     name = "Adaptive Fare Negotiation - Tablet",
     widthDp = 840,
-    heightDp = 600
+    heightDp = 600,
 )
 @Composable
 fun AdaptiveFareNegotiationTabletPreview() {
@@ -170,7 +217,7 @@ fun AdaptiveFareNegotiationTabletPreview() {
                 pickup = "123 Main St",
                 dropoff = "456 Oak Ave",
                 proposedFare = "15.00",
-                rideId = "ride_1"
+                rideId = "ride_1",
             )
         )
     }

@@ -87,14 +87,14 @@ For anything beyond a trivial fix, plan before you touch code:
 
 ## 7. Project context
 
-FarePay — A ride-negotiation Android app: a Rider selects a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through a status lifecycle. Kotlin + Jetpack Compose (Material 3) with Navigation 3.
+FarePay — A ride-negotiation Android app: a Rider selects a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through a status lifecycle. Kotlin + Jetpack Compose (Material 3) with Navigation 2 `NavHost` and type-safe `@Serializable` routes.
 
 ### Stack
 
 - **Language**: Kotlin (JVM target 11), coroutines, kotlinx.serialization.
-- **UI**: Jetpack Compose, Material 3, Navigation 3 (type-safe `@Serializable` routes), edge-to-edge, dynamic color.
+- **UI**: Jetpack Compose, Material 3, edge-to-edge, dynamic color.
 - **DI**: Hilt (2.61).
-- **Persistence**: none yet — matching/negotiation/status are simulated in the ViewModels (no repository/data layer).
+- **Persistence**: in-memory repositories (`FarePayRideRepository`, `FarePayNegotiationRepository`, `FarePayRideHistoryRepository`) bound via Hilt; matching/negotiation/status are simulated in-process (no backend).
 - **Testing**: JUnit 4/5 (JUnit Platform), kotlinx-coroutines-test, Compose UI / espresso.
 
 ### Commands
@@ -109,9 +109,17 @@ FarePay — A ride-negotiation Android app: a Rider selects a role, requests a r
 app/src/main/java/com/combustiblelemonlabs/farepay/
   MainActivity.kt
   navigation/AppRoutes.kt
-  screens/     # RoleSelection, RideRequest, FareNegotiation, RideStatus
-  viewmodel/   # RideRequest, FareNegotiation, RideStatus
-  ui/theme/    # Theme, Color, Type
+  data/repository/   # in-memory ride, negotiation and history repositories
+  di/FarePayModule.kt
+  domain/model/      # RideRequest, RideStatus, NegotiationState, RideHistory
+  domain/repository/ # repository interfaces
+  domain/usecase/    # create / match / accept / counter-offer / status use cases
+  screens/           # RoleSelection, RideRequest, FareNegotiation, RideStatus,
+                     # DriverDashboard, RideHistory, plus Adaptive* tablet variants
+  viewmodel/         # request / negotiation / status / dashboard / history state machines
+  ui/theme/          # Theme, Color, Type
+  ui/utils/          # window-size helpers
+  ui/components/     # shared components such as the status banner
 ```
 
 ---

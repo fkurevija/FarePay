@@ -1,6 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
-import com.combustiblelemonlabs.farepay.data.repository.RideHistoryRepository
+import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.RideHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +23,7 @@ class RideHistoryViewModelTest {
     fun `adds completed ride and exposes it in history`() = runBlocking {
         Dispatchers.setMain(Dispatchers.Default)
         try {
-            val repo = RideHistoryRepository()
+            val repo = FarePayRideHistoryRepository()
             val vm = RideHistoryViewModel(repo)
 
             val ride = RideHistory(

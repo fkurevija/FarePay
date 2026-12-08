@@ -7,6 +7,7 @@ import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -25,8 +26,8 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
         private const val NETWORK_DELAY_MS = 800L
     }
 
-    private val _rides = mutableMapOf<String, RideRequest>()
-    private val _rideStatusFlows = mutableMapOf<String, MutableStateFlow<RideStatus>>()
+    private val _rides = ConcurrentHashMap<String, RideRequest>()
+    private val _rideStatusFlows = ConcurrentHashMap<String, MutableStateFlow<RideStatus>>()
 
     /** Single source for the sample/mock driver shown on the status screen. */
     private val sampleDriver = RideStatus(
@@ -61,7 +62,7 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
         Log.d(TAG, "Accepting fare for ride: $rideId, agreedFare: $agreedFare")
         simulateNetworkDelay()
         val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-        val updated = ride.copy(status = "ACCEPTED")
+        val updated = ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
         _rides[rideId] = updated
         return updated
     }

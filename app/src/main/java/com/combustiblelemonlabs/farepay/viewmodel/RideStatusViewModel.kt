@@ -1,15 +1,21 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.domain.model.RideHistory
+import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.util.Locale
 import javax.inject.Inject
 
 data class RideStatusState(
@@ -22,6 +28,7 @@ data class RideStatusState(
     val driverRating: Float = 0.0f,
     val riderName: String = "",
     val vehicleInfo: String = "",
+    val error: String? = null,
 )
 
 enum class RideStatus {
@@ -36,7 +43,12 @@ class RideStatusViewModel @Inject constructor(
     private val updateRideStatusUseCase: UpdateRideStatusUseCase,
     private val getRideUseCase: GetRideUseCase,
     private val rideRepository: RideRepository,
+    private val rideHistoryRepository: RideHistoryRepository,
 ) : ViewModel() {
+
+    private companion object {
+        const val TAG = "RideStatusViewModel"
+    }
 
     private val _uiState = MutableStateFlow(RideStatusState())
     val uiState: StateFlow<RideStatusState> = _uiState.asStateFlow()
@@ -47,20 +59,35 @@ class RideStatusViewModel @Inject constructor(
         dropoff: String,
         agreedFare: String,
     ) {
+        if (rideId.isNotEmpty() && _uiState.value.rideId == rideId) return
+
         _uiState.value = _uiState.value.copy(
             rideId = rideId,
             currentStatus = RideStatus.Requested,
             pickup = pickup,
             dropoff = dropoff,
             agreedFare = agreedFare,
+            error = null,
         )
         viewModelScope.launch {
-            val ride = runCatching { getRideUseCase(rideId) }.getOrNull()
-            val driver = runCatching { rideRepository.getDriverProfile(rideId) }.getOrNull()
+            val ride = runCatching { getRideUseCase(rideId) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+            val driver = runCatching { rideRepository.getDriverProfile(rideId) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+            val mappedStatus = when (ride?.status?.uppercase(Locale.US)) {
+                "IN_PROGRESS" -> RideStatus.InProgress
+                "COMPLETED" -> RideStatus.Completed
+                "ACCEPTED" -> RideStatus.Accepted
+                else -> _uiState.value.currentStatus
+            }
             _uiState.value = _uiState.value.copy(
+                currentStatus = mappedStatus,
                 pickup = ride?.pickup ?: _uiState.value.pickup,
                 dropoff = ride?.dropoff ?: _uiState.value.dropoff,
-                agreedFare = ride?.let { "%.2f".format(it.proposedFare) } ?: _uiState.value.agreedFare,
+                agreedFare = ride?.let { "%.2f".format(Locale.US, it.proposedFare) }
+                    ?: _uiState.value.agreedFare,
                 driverName = driver?.driverName ?: _uiState.value.driverName,
                 driverRating = driver?.driverRating ?: _uiState.value.driverRating,
                 vehicleInfo = driver?.vehicleInfo ?: _uiState.value.vehicleInfo,
@@ -71,12 +98,21 @@ class RideStatusViewModel @Inject constructor(
     fun acceptRide() {
         viewModelScope.launch {
             if (_uiState.value.currentStatus == RideStatus.Requested) {
-                _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Accepted)
+                _uiState.value = _uiState.value.copy(
+                    currentStatus = RideStatus.Accepted,
+                    error = null,
+                )
                 try {
                     val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "ACCEPTED")
-                } catch (_: Exception) {
-                    _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Requested)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to accept ride", e)
+                    _uiState.value = _uiState.value.copy(
+                        currentStatus = RideStatus.Requested,
+                        error = "Failed to accept ride. Please try again.",
+                    )
                 }
             }
         }
@@ -85,12 +121,21 @@ class RideStatusViewModel @Inject constructor(
     fun startRide() {
         viewModelScope.launch {
             if (_uiState.value.currentStatus == RideStatus.Accepted) {
-                _uiState.value = _uiState.value.copy(currentStatus = RideStatus.InProgress)
+                _uiState.value = _uiState.value.copy(
+                    currentStatus = RideStatus.InProgress,
+                    error = null,
+                )
                 try {
                     val rideId = _uiState.value.rideId
                     updateRideStatusUseCase(rideId, "IN_PROGRESS")
-                } catch (_: Exception) {
-                    _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Accepted)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to start ride", e)
+                    _uiState.value = _uiState.value.copy(
+                        currentStatus = RideStatus.Accepted,
+                        error = "Failed to start ride. Please try again.",
+                    )
                 }
             }
         }
@@ -99,12 +144,34 @@ class RideStatusViewModel @Inject constructor(
     fun completeRide() {
         viewModelScope.launch {
             if (_uiState.value.currentStatus == RideStatus.InProgress) {
-                _uiState.value = _uiState.value.copy(currentStatus = RideStatus.Completed)
+                _uiState.value = _uiState.value.copy(
+                    currentStatus = RideStatus.Completed,
+                    error = null,
+                )
                 try {
-                    val rideId = _uiState.value.rideId
-                    updateRideStatusUseCase(rideId, "COMPLETED")
-                } catch (_: Exception) {
-                    _uiState.value = _uiState.value.copy(currentStatus = RideStatus.InProgress)
+                    val state = _uiState.value
+                    updateRideStatusUseCase(state.rideId, "COMPLETED")
+                    val fareAmount = state.agreedFare.replace("$", "").trim().toDoubleOrNull() ?: 0.0
+                    rideHistoryRepository.addCompletedRide(
+                        RideHistory(
+                            rideId = state.rideId,
+                            pickup = state.pickup,
+                            dropoff = state.dropoff,
+                            agreedFare = fareAmount,
+                            status = "COMPLETED",
+                            completedAt = Instant.now(),
+                            driverName = state.driverName.ifEmpty { "Driver" },
+                            driverRating = state.driverRating,
+                        )
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to complete ride", e)
+                    _uiState.value = _uiState.value.copy(
+                        currentStatus = RideStatus.InProgress,
+                        error = "Failed to complete ride. Please try again.",
+                    )
                 }
             }
         }

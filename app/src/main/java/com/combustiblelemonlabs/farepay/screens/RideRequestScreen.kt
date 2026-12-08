@@ -1,11 +1,14 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Directions
@@ -27,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,7 +47,7 @@ fun RideRequestScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RideRequestViewModel = hiltViewModel()
-    val uiState: RideRequestState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(uiState.createdRideId) {
         val rideId = uiState.createdRideId
@@ -73,93 +77,105 @@ fun RideRequestScreen(
             )
         },
     ) { innerPadding ->
-        Column(
+        RideRequestContent(
+            uiState = uiState,
+            onPickupChange = viewModel::updatePickup,
+            onDropoffChange = viewModel::updateDropoff,
+            onProposedFareChange = viewModel::updateProposedFare,
+            onPostRideRequest = viewModel::postRideRequest,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.ride_request_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = 16.dp),
-            )
+        )
+    }
+}
 
-            TextField(
-                value = uiState.pickup,
-                onValueChange = { newValue: String ->
-                    viewModel.updatePickup(newValue)
-                },
-                label = { Text(text = stringResource(R.string.ride_request_pickup_label)) },
-                placeholder = { Text(text = stringResource(R.string.ride_request_pickup_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                    )
-                },
-                singleLine = true,
-            )
-
-            TextField(
-                value = uiState.dropoff,
-                onValueChange = { newValue: String ->
-                    viewModel.updateDropoff(newValue)
-                },
-                label = { Text(text = stringResource(R.string.ride_request_dropoff_label)) },
-                placeholder = { Text(text = stringResource(R.string.ride_request_dropoff_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Directions,
-                        contentDescription = null,
-                    )
-                },
-                singleLine = true,
-            )
-
-            TextField(
-                value = uiState.proposedFare,
-                onValueChange = { newValue: String ->
-                    viewModel.updateProposedFare(newValue)
-                },
-                label = { Text(text = stringResource(R.string.ride_request_fare_label)) },
-                placeholder = { Text(text = stringResource(R.string.ride_request_fare_placeholder)) },
-                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.AttachMoney,
-                        contentDescription = null,
-                    )
-                },
-                singleLine = true,
-            )
-
-            if (uiState.error != null) {
-                Text(
-                    text = uiState.error ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth(),
+@Composable
+fun RideRequestContent(
+    uiState: RideRequestState,
+    onPickupChange: (String) -> Unit,
+    onDropoffChange: (String) -> Unit,
+    onProposedFareChange: (String) -> Unit,
+    onPostRideRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        TextField(
+                    value = uiState.pickup,
+                    onValueChange = onPickupChange,
+            label = { Text(text = stringResource(R.string.ride_request_pickup_label)) },
+            placeholder = { Text(text = stringResource(R.string.ride_request_pickup_placeholder)) },
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Place,
+                    contentDescription = null,
                 )
-            }
+            },
+            singleLine = true,
+        )
 
-            Button(
-                onClick = { viewModel.postRideRequest() },
-                enabled = uiState.pickup.isNotEmpty() && uiState.dropoff.isNotEmpty() && uiState.proposedFare.isNotEmpty() && !uiState.isLoading,
+        TextField(
+            value = uiState.dropoff,
+            onValueChange = onDropoffChange,
+            label = { Text(text = stringResource(R.string.ride_request_dropoff_label)) },
+            placeholder = { Text(text = stringResource(R.string.ride_request_dropoff_placeholder)) },
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Directions,
+                    contentDescription = null,
+                )
+            },
+            singleLine = true,
+        )
+
+        TextField(
+            value = uiState.proposedFare,
+            onValueChange = onProposedFareChange,
+            label = { Text(text = stringResource(R.string.ride_request_fare_label)) },
+            placeholder = { Text(text = stringResource(R.string.ride_request_fare_placeholder)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.AttachMoney,
+                    contentDescription = null,
+                )
+            },
+            singleLine = true,
+        )
+
+        if (uiState.error != null) {
+            Text(
+                text = uiState.error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 4.dp,
-                    )
-                } else {
-                    Text(text = stringResource(R.string.ride_request_post_button))
-                }
+            )
+        }
+
+        Button(
+            onClick = onPostRideRequest,
+            enabled = uiState.pickup.isNotEmpty() &&
+                uiState.dropoff.isNotEmpty() &&
+                uiState.proposedFare.isNotEmpty() &&
+                !uiState.isLoading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 4.dp,
+                )
+            } else {
+                Text(text = stringResource(R.string.ride_request_post_button))
             }
         }
     }
@@ -169,10 +185,13 @@ fun RideRequestScreen(
 @Composable
 fun RideRequestPreview() {
     FarePayTheme {
-        RideRequestScreen(
-            onRideRequested = {
-                // Preview callback - no-op
-            }
+        RideRequestContent(
+            uiState = RideRequestState(),
+            onPickupChange = {},
+            onDropoffChange = {},
+            onProposedFareChange = {},
+            onPostRideRequest = {},
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

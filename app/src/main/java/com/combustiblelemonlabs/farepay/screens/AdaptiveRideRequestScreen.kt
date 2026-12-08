@@ -1,7 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,15 +18,20 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
+import com.combustiblelemonlabs.farepay.viewmodel.RideRequestViewModel
 
 @Composable
 fun AdaptiveRideRequestScreen(
@@ -55,6 +59,24 @@ private fun AdaptiveRideRequestTablet(
     onRideRequested: (FareNegotiationRoute) -> Unit,
     modifier: Modifier,
 ) {
+    val viewModel: RideRequestViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.createdRideId) {
+        val rideId = uiState.createdRideId
+        if (rideId != null) {
+            onRideRequested(
+                FareNegotiationRoute(
+                    pickup = uiState.pickup,
+                    dropoff = uiState.dropoff,
+                    proposedFare = uiState.proposedFare,
+                    rideId = rideId,
+                )
+            )
+            viewModel.clearCreatedRide()
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -74,17 +96,16 @@ private fun AdaptiveRideRequestTablet(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left Pane: Ride Request Form
-            Box(
+            RideRequestContent(
+                uiState = uiState,
+                onPickupChange = viewModel::updatePickup,
+                onDropoffChange = viewModel::updateDropoff,
+                onProposedFareChange = viewModel::updateProposedFare,
+                onPostRideRequest = viewModel::postRideRequest,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-            ) {
-                RideRequestScreen(
-                    onRideRequested = onRideRequested,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            )
 
             VerticalDivider(
                 modifier = Modifier
@@ -93,7 +114,6 @@ private fun AdaptiveRideRequestTablet(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
 
-            // Right Pane: Info / Summary Card
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -118,7 +138,7 @@ private fun AdaptiveRideRequestTablet(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            text = "Set your pickup and dropoff locations along with your proposed fare to instantly connect with available drivers in the FarePay network.",
+                            text = stringResource(R.string.ride_request_info_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -141,7 +161,7 @@ fun AdaptiveRideRequestPhonePreview() {
     showBackground = true,
     name = "Adaptive Ride Request - Tablet",
     widthDp = 840,
-    heightDp = 600
+    heightDp = 600,
 )
 @Composable
 fun AdaptiveRideRequestTabletPreview() {

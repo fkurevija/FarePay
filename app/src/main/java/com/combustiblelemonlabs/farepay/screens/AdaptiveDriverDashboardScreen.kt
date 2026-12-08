@@ -1,7 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -9,9 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -19,15 +22,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
+import com.combustiblelemonlabs.farepay.viewmodel.DriverDashboardViewModel
 
 @Composable
 fun AdaptiveDriverDashboardScreen(
@@ -55,11 +62,22 @@ private fun AdaptiveDriverDashboardTablet(
     onRideSelected: (FareNegotiationRoute) -> Unit,
     modifier: Modifier,
 ) {
+    val viewModel: DriverDashboardViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.driver_dashboard_title)) },
+                actions = {
+                    IconButton(onClick = { viewModel.loadRides() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.driver_dashboard_refresh),
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
@@ -74,17 +92,16 @@ private fun AdaptiveDriverDashboardTablet(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left Pane: Rides List
-            Box(
+            DriverDashboardContent(
+                uiState = uiState,
+                onFilterSelected = viewModel::setFilterOption,
+                onSortSelected = viewModel::setSortOption,
+                onRetry = viewModel::loadRides,
+                onRideSelected = onRideSelected,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-            ) {
-                DriverDashboardScreen(
-                    onRideSelected = onRideSelected,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            )
 
             VerticalDivider(
                 modifier = Modifier
@@ -93,7 +110,6 @@ private fun AdaptiveDriverDashboardTablet(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
 
-            // Right Pane: Dashboard Info Card
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -118,7 +134,7 @@ private fun AdaptiveDriverDashboardTablet(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            text = "Browse incoming ride requests from riders in your area. Select a request to review details and negotiate fares.",
+                            text = stringResource(R.string.driver_dashboard_info_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -141,7 +157,7 @@ fun AdaptiveDriverDashboardPhonePreview() {
     showBackground = true,
     name = "Adaptive Driver Dashboard - Tablet",
     widthDp = 840,
-    heightDp = 600
+    heightDp = 600,
 )
 @Composable
 fun AdaptiveDriverDashboardTabletPreview() {

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -20,6 +22,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -42,9 +46,11 @@ import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
+import com.combustiblelemonlabs.farepay.viewmodel.DriverDashboardState
 import com.combustiblelemonlabs.farepay.viewmodel.DriverDashboardViewModel
 import com.combustiblelemonlabs.farepay.viewmodel.RideFilterOption
 import com.combustiblelemonlabs.farepay.viewmodel.RideSortOption
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,147 +68,190 @@ fun DriverDashboardScreen(
                 title = {
                     Text(text = stringResource(R.string.driver_dashboard_title))
                 },
+                actions = {
+                    IconButton(onClick = { viewModel.loadRides() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.driver_dashboard_refresh),
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
         },
     ) { innerPadding ->
-        Column(
+        DriverDashboardContent(
+            uiState = uiState,
+            onFilterSelected = viewModel::setFilterOption,
+            onSortSelected = viewModel::setSortOption,
+            onRetry = viewModel::loadRides,
+            onRideSelected = onRideSelected,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+fun DriverDashboardContent(
+    uiState: DriverDashboardState,
+    onFilterSelected: (RideFilterOption) -> Unit,
+    onSortSelected: (RideSortOption) -> Unit,
+    onRetry: () -> Unit,
+    onRideSelected: (FareNegotiationRoute) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Filter & Sort Controls Header
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Filter Chips Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val filters = listOf(
-                        RideFilterOption.ALL to "All",
-                        RideFilterOption.PENDING to "Pending",
-                        RideFilterOption.ACCEPTED to "Accepted",
-                        RideFilterOption.COUNTER_OFFERED to "Counter-Offered",
+                val filters = listOf(
+                    RideFilterOption.ALL to stringResource(R.string.driver_dashboard_filter_all),
+                    RideFilterOption.PENDING to stringResource(R.string.driver_dashboard_filter_pending),
+                    RideFilterOption.ACCEPTED to stringResource(R.string.driver_dashboard_filter_accepted),
+                    RideFilterOption.COUNTER_OFFERED to stringResource(R.string.driver_dashboard_filter_counter_offered),
+                )
+                filters.forEach { (option, label) ->
+                    FilterChip(
+                        selected = uiState.filterOption == option,
+                        onClick = { onFilterSelected(option) },
+                        label = { Text(label) },
                     )
-                    filters.forEach { (option, label) ->
-                        FilterChip(
-                            selected = uiState.filterOption == option,
-                            onClick = { viewModel.setFilterOption(option) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-
-                // Sort Selector / Dropdown
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    var sortMenuExpanded by remember { mutableStateOf(false) }
-                    val sortLabel = when (uiState.sortOption) {
-                        RideSortOption.HIGHEST_FARE -> "Highest Fare"
-                        RideSortOption.LOWEST_FARE -> "Lowest Fare"
-                        RideSortOption.NEWEST -> "Newest"
-                    }
-                    Box {
-                        OutlinedButton(
-                            onClick = { sortMenuExpanded = true },
-                        ) {
-                            Text(text = "Sort: $sortLabel")
-                        }
-                        DropdownMenu(
-                            expanded = sortMenuExpanded,
-                            onDismissRequest = { sortMenuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Highest Fare") },
-                                onClick = {
-                                    viewModel.setSortOption(RideSortOption.HIGHEST_FARE)
-                                    sortMenuExpanded = false
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Lowest Fare") },
-                                onClick = {
-                                    viewModel.setSortOption(RideSortOption.LOWEST_FARE)
-                                    sortMenuExpanded = false
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Newest") },
-                                onClick = {
-                                    viewModel.setSortOption(RideSortOption.NEWEST)
-                                    sortMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
                 }
             }
 
-            if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                var sortMenuExpanded by remember { mutableStateOf(false) }
+                val sortLabel = when (uiState.sortOption) {
+                    RideSortOption.HIGHEST_FARE -> stringResource(R.string.driver_dashboard_sort_highest)
+                    RideSortOption.LOWEST_FARE -> stringResource(R.string.driver_dashboard_sort_lowest)
+                    RideSortOption.NEWEST -> stringResource(R.string.driver_dashboard_sort_newest)
                 }
-            } else if (uiState.rides.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                Box {
+                    OutlinedButton(
+                        onClick = { sortMenuExpanded = true },
                     ) {
-                        Text(
-                            text = stringResource(R.string.driver_dashboard_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(text = stringResource(R.string.driver_dashboard_sort_prefix, sortLabel))
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(uiState.rides) { ride ->
-                        RideRequestItemCard(
-                            ride = ride,
-                            onSelect = {
-                                onRideSelected(
-                                    FareNegotiationRoute(
-                                        pickup = ride.pickup,
-                                        dropoff = ride.dropoff,
-                                        proposedFare = ride.proposedFare.toString(),
-                                        rideId = ride.id,
-                                    )
-                                )
+                    DropdownMenu(
+                        expanded = sortMenuExpanded,
+                        onDismissRequest = { sortMenuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.driver_dashboard_sort_highest)) },
+                            onClick = {
+                                onSortSelected(RideSortOption.HIGHEST_FARE)
+                                sortMenuExpanded = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.driver_dashboard_sort_lowest)) },
+                            onClick = {
+                                onSortSelected(RideSortOption.LOWEST_FARE)
+                                sortMenuExpanded = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.driver_dashboard_sort_newest)) },
+                            onClick = {
+                                onSortSelected(RideSortOption.NEWEST)
+                                sortMenuExpanded = false
                             },
                         )
                     }
+                }
+            }
+        }
+
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+        } else if (uiState.error != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                Text(
+                    text = uiState.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Button(onClick = onRetry) {
+                    Text(text = stringResource(R.string.driver_dashboard_retry))
+                }
+            }
+        } else if (uiState.rides.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.driver_dashboard_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(
+                    items = uiState.rides,
+                    key = { it.id },
+                ) { ride ->
+                    RideRequestItemCard(
+                        ride = ride,
+                        onSelect = {
+                            onRideSelected(
+                                FareNegotiationRoute(
+                                    pickup = ride.pickup,
+                                    dropoff = ride.dropoff,
+                                    proposedFare = "%.2f".format(Locale.US, ride.proposedFare),
+                                    rideId = ride.id,
+                                )
+                            )
+                        },
+                    )
                 }
             }
         }
@@ -227,11 +276,11 @@ private fun RideRequestItemCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Pickup: ${ride.pickup}",
+                text = stringResource(R.string.driver_dashboard_pickup, ride.pickup),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "Dropoff: ${ride.dropoff}",
+                text = stringResource(R.string.driver_dashboard_dropoff, ride.dropoff),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Row(
@@ -240,7 +289,10 @@ private fun RideRequestItemCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Fare: $${ride.proposedFare}",
+                    text = stringResource(
+                        R.string.driver_dashboard_fare,
+                        "%.2f".format(Locale.US, ride.proposedFare),
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -258,8 +310,13 @@ private fun RideRequestItemCard(
 @Composable
 fun DriverDashboardPreview() {
     FarePayTheme {
-        DriverDashboardScreen(
+        DriverDashboardContent(
+            uiState = DriverDashboardState(),
+            onFilterSelected = {},
+            onSortSelected = {},
+            onRetry = {},
             onRideSelected = {},
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

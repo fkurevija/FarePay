@@ -14,11 +14,15 @@
     <string name="ride_request_fare_label">Proposed Fare</string>
     <string name="ride_request_fare_placeholder">Enter amount</string>
     <string name="ride_request_post_button">Post Ride Request</string>
+    <string name="ride_request_info_hint">Set your pickup and dropoff locations along with your proposed fare to connect with available drivers in the FarePay network.</string>
     <string name="fare_negotiation_title">Fare Negotiation</string>
     <string name="ride_status_title">Ride Status</string>
     <string name="fare_negotiation_pickup_label">Pickup</string>
     <string name="fare_negotiation_dropoff_label">Dropoff</string>
     <string name="fare_negotiation_proposed_fare_label">Proposed Fare</string>
+    <string name="fare_negotiation_pickup_value">Pickup: %1$s</string>
+    <string name="fare_negotiation_dropoff_value">Dropoff: %1$s</string>
+    <string name="fare_negotiation_fare_value">Proposed Fare: $%1$s</string>
     <string name="fare_negotiation_counter_offer_label">Counter Offer</string>
     <string name="fare_negotiation_counter_offer_placeholder">Enter your offer</string>
     <string name="fare_negotiation_accept_button">Accept Fare</string>
@@ -26,8 +30,8 @@
     <string name="fare_negotiation_accepted_content_desc">Fare accepted</string>
     <string name="fare_negotiation_accepted_title">Fare Accepted</string>
     <string name="fare_negotiation_accepted_subtitle">Waiting for driver confirmation</string>
-    <string name="fare_negotiation_rejected_title">Counter Offer Submitted</string>
-    <string name="fare_negotiation_rejected_subtitle">Your counter offer has been sent to the rider</string>
+    <string name="fare_negotiation_rejected_title">Negotiation Update</string>
+    <string name="fare_negotiation_rejected_subtitle">Review the fare or submit a new counter offer.</string>
     <string name="fare_negotiation_try_again_button">Try Again</string>
     <string name="fare_negotiation_matched_content_desc">Ride matched</string>
     <string name="fare_negotiation_matched_title">Ride Matched!</string>
@@ -51,6 +55,9 @@
     <string name="ride_status_accepted_label">Accepted</string>
     <string name="ride_status_in_progress_label">In Progress</string>
     <string name="ride_status_completed_label">Completed</string>
+    <string name="ride_status_step_completed">Completed</string>
+    <string name="ride_status_step_current">Current</string>
+    <string name="ride_status_step_upcoming">Upcoming</string>
 
     <!-- Status Messages -->
     <string name="ride_status_requested_title">Ride Requested</string>
@@ -66,9 +73,30 @@
     <string name="driver_dashboard_title">Driver Dashboard</string>
     <string name="driver_dashboard_empty">No ride requests available</string>
     <string name="driver_dashboard_select_button">Negotiate</string>
+    <string name="driver_dashboard_filter_all">All</string>
+    <string name="driver_dashboard_filter_pending">Pending</string>
+    <string name="driver_dashboard_filter_accepted">Accepted</string>
+    <string name="driver_dashboard_filter_counter_offered">Counter-Offered</string>
+    <string name="driver_dashboard_sort_prefix">Sort: %1$s</string>
+    <string name="driver_dashboard_sort_highest">Highest Fare</string>
+    <string name="driver_dashboard_sort_lowest">Lowest Fare</string>
+    <string name="driver_dashboard_sort_newest">Newest</string>
+    <string name="driver_dashboard_pickup">Pickup: %1$s</string>
+    <string name="driver_dashboard_dropoff">Dropoff: %1$s</string>
+    <string name="driver_dashboard_fare">Fare: $%1$s</string>
+    <string name="driver_dashboard_retry">Retry</string>
+    <string name="driver_dashboard_refresh">Refresh rides</string>
+    <string name="driver_dashboard_info_hint">Select a ride request on the left to negotiate the fare or accept the rider\'s offer.</string>
 
     <!-- Status Notification Banner -->
     <string name="banner_dismiss">Dismiss</string>
+    <string name="banner_fare_accepted">Fare accepted. Waiting for driver confirmation.</string>
+    <string name="banner_counter_offer_submitted">Counter offer submitted.</string>
+    <string name="banner_ride_matched">Ride matched! Your driver is on the way.</string>
+    <string name="banner_ride_requested">Ride requested. Waiting for a driver to accept.</string>
+    <string name="banner_ride_accepted">Driver accepted your ride.</string>
+    <string name="banner_ride_in_progress">Ride in progress. Your driver has picked you up.</string>
+    <string name="banner_ride_completed">Ride completed. Thank you for riding with FarePay.</string>
 
     <!-- Ride History / Trip History Strings -->
     <string name="role_trip_history">Trip History</string>

@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -18,13 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleSelectionScreen(
     onRiderSelected: () -> Unit,
@@ -48,30 +54,21 @@ fun RoleSelectionScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
             Text(
                 text = stringResource(R.string.role_selection_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(bottom = 40.dp),
-            )
-
-            RoleOptionCard(
-                title = stringResource(R.string.role_trip_history),
-                subtitle = stringResource(R.string.role_trip_history_subtitle),
-                onClick = onTripHistorySelected,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 16.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 16.dp),
             )
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 RoleOptionCard(
@@ -87,6 +84,13 @@ fun RoleSelectionScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            RoleOptionCard(
+                title = stringResource(R.string.role_trip_history),
+                subtitle = stringResource(R.string.role_trip_history_subtitle),
+                onClick = onTripHistorySelected,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -99,7 +103,9 @@ private fun RoleOptionCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .semantics { role = Role.Button }
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),

@@ -1,15 +1,18 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.MatchRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.SubmitCounterOfferUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 data class NegotiationState(
@@ -37,10 +40,16 @@ class FareNegotiationViewModel @Inject constructor(
     private val matchRideUseCase: MatchRideUseCase,
 ) : ViewModel() {
 
+    private companion object {
+        const val TAG = "FareNegotiationViewModel"
+    }
+
     private val _uiState = MutableStateFlow(NegotiationState())
     val uiState: StateFlow<NegotiationState> = _uiState.asStateFlow()
 
     fun updateRideDetails(rideId: String, pickup: String, dropoff: String, proposedFare: String) {
+        if (rideId.isNotEmpty() && _uiState.value.rideId == rideId) return
+
         _uiState.value = _uiState.value.copy(
             rideId = rideId,
             pickup = pickup,
@@ -58,26 +67,31 @@ class FareNegotiationViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
-                negotiationStatus = NegotiationStatus.Accepted,
                 isLoading = true,
-                error = null
+                error = null,
             )
 
             try {
-                val agreedFare = _uiState.value.proposedFare.toDoubleOrNull() ?: 0.0
+                val agreedFare = parseFare(_uiState.value.proposedFare) ?: 0.0
                 val acceptedRide = acceptFareUseCase(rideId, agreedFare)
-                // Wire the matching use case; a MATCHED result confirms the driver assignment.
                 val matched = matchRideUseCase(rideId)
                 _uiState.value = _uiState.value.copy(
-                    proposedFare = "%.2f".format(acceptedRide.proposedFare),
-                    negotiationStatus = if (matched.status == "MATCHED") NegotiationStatus.Matched else NegotiationStatus.Accepted,
-                    isLoading = false
-                )
-            } catch (_: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    negotiationStatus = NegotiationStatus.Rejected,
+                    proposedFare = "%.2f".format(Locale.US, acceptedRide.proposedFare),
+                    negotiationStatus = if (matched.status == "MATCHED") {
+                        NegotiationStatus.Matched
+                    } else {
+                        NegotiationStatus.Accepted
+                    },
                     isLoading = false,
-                    error = "Failed to accept fare. Please try again."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to accept fare", e)
+                _uiState.value = _uiState.value.copy(
+                    negotiationStatus = NegotiationStatus.Pending,
+                    isLoading = false,
+                    error = "Failed to accept fare. Please try again.",
                 )
             }
         }
@@ -89,25 +103,25 @@ class FareNegotiationViewModel @Inject constructor(
 
     fun adjustCounterOffer(delta: Double) {
         val currentState = _uiState.value
-        val currentAmount = currentState.counterOffer.replace("$", "").trim().toDoubleOrNull()
-            ?: currentState.proposedFare.replace("$", "").trim().toDoubleOrNull()
+        val currentAmount = parseFare(currentState.counterOffer)
+            ?: parseFare(currentState.proposedFare)
             ?: 0.0
         val newAmount = (currentAmount + delta).coerceAtLeast(0.0)
         _uiState.value = currentState.copy(
-            counterOffer = "%.2f".format(newAmount),
-            error = null
+            counterOffer = "%.2f".format(Locale.US, newAmount),
+            error = null,
         )
     }
 
     fun adjustCounterOfferPercent(percent: Int) {
         val currentState = _uiState.value
-        val currentAmount = currentState.counterOffer.replace("$", "").trim().toDoubleOrNull()
-            ?: currentState.proposedFare.replace("$", "").trim().toDoubleOrNull()
+        val currentAmount = parseFare(currentState.counterOffer)
+            ?: parseFare(currentState.proposedFare)
             ?: 0.0
         val newAmount = (currentAmount * (1.0 + percent / 100.0)).coerceAtLeast(0.0)
         _uiState.value = currentState.copy(
-            counterOffer = "%.2f".format(newAmount),
-            error = null
+            counterOffer = "%.2f".format(Locale.US, newAmount),
+            error = null,
         )
     }
 
@@ -119,7 +133,7 @@ class FareNegotiationViewModel @Inject constructor(
             )
             return
         }
-        val counterAmount = counterStr.toDoubleOrNull()
+        val counterAmount = parseFare(counterStr)
         if (counterAmount == null || counterAmount <= 0.0) {
             _uiState.value = _uiState.value.copy(
                 error = "Please enter a valid counter-offer amount greater than 0.",
@@ -134,23 +148,26 @@ class FareNegotiationViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
-                negotiationStatus = NegotiationStatus.Rejected,
                 isLoading = true,
-                error = null
+                error = null,
             )
 
             try {
-                submitCounterOfferUseCase(rideId, counterAmount)
+                val updated = submitCounterOfferUseCase(rideId, counterAmount)
+                _uiState.value = _uiState.value.copy(
+                    proposedFare = "%.2f".format(Locale.US, updated.proposedFare),
+                    negotiationStatus = NegotiationStatus.Pending,
+                    isLoading = false,
+                    counterOffer = "",
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to submit counter offer", e)
                 _uiState.value = _uiState.value.copy(
                     negotiationStatus = NegotiationStatus.Pending,
                     isLoading = false,
-                    counterOffer = ""
-                )
-            } catch (_: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    negotiationStatus = NegotiationStatus.Rejected,
-                    isLoading = false,
-                    error = "Failed to submit counter offer. Please try again."
+                    error = "Failed to submit counter offer. Please try again.",
                 )
             }
         }
@@ -159,4 +176,7 @@ class FareNegotiationViewModel @Inject constructor(
     fun resetNegotiation() {
         _uiState.value = NegotiationState()
     }
+
+    private fun parseFare(raw: String): Double? =
+        raw.replace("$", "").trim().toDoubleOrNull()
 }

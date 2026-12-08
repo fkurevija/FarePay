@@ -1,10 +1,12 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,10 @@ data class RideRequestState(
 class RideRequestViewModel @Inject constructor(
     private val createRideRequestUseCase: CreateRideRequestUseCase,
 ) : ViewModel() {
+
+    private companion object {
+        const val TAG = "RideRequestViewModel"
+    }
 
     private val _uiState = MutableStateFlow(RideRequestState())
     val uiState: StateFlow<RideRequestState> = _uiState.asStateFlow()
@@ -84,7 +90,10 @@ class RideRequestViewModel @Inject constructor(
                     rideId = createdRequest.id,
                     createdRideId = createdRequest.id,
                 )
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to post ride request", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = "Failed to post ride request. Please try again.",

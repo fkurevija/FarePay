@@ -1,10 +1,12 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +39,10 @@ class DriverDashboardViewModel @Inject constructor(
     private val rideRepository: RideRepository,
 ) : ViewModel() {
 
+    private companion object {
+        const val TAG = "DriverDashboardVM"
+    }
+
     private val _uiState = MutableStateFlow(DriverDashboardState())
     val uiState: StateFlow<DriverDashboardState> = _uiState.asStateFlow()
 
@@ -52,7 +58,10 @@ class DriverDashboardViewModel @Inject constructor(
             try {
                 allRides = rideRepository.getRides()
                 updateFilteredAndSortedRides()
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load rides", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = "Failed to load rides. Please try again.",
