@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -487,83 +488,80 @@ fun RideStatusStepper(
     val currentText = stringResource(R.string.ride_status_step_current)
     val upcomingText = stringResource(R.string.ride_status_step_upcoming)
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        statuses.forEachIndexed { index, (status, label) ->
-            val isActive = status == currentStatus
-            val isCompleted = status.ordinal <= currentStatus.ordinal
-            val stepStateDesc = when {
-                isActive -> currentText
-                isCompleted -> completedText
-                else -> upcomingText
-            }
+    Box(modifier = modifier.fillMaxWidth()) {
+        // Connecting line behind the circles, at the circle's vertical center.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 15.dp)
+                .height(2.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics(mergeDescendants = true) {
-                        stateDescription = stepStateDesc
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .align(Alignment.CenterHorizontally),
-                ) {
-                    if (isCompleted) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .align(Alignment.Center),
-                        )
-                    } else {
-                        Text(
-                            text = (index + 1).toString(),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            statuses.forEachIndexed { index, (status, label) ->
+                val isActive = status == currentStatus
+                val isCompleted = status.ordinal <= currentStatus.ordinal
+                val stepStateDesc = when {
+                    isActive -> currentText
+                    isCompleted -> completedText
+                    else -> upcomingText
                 }
 
-                if (index < statuses.lastIndex) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics(mergeDescendants = true) {
+                            stateDescription = stepStateDesc
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .background(
-                                if (isCompleted) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant
-                                }
-                            ),
+                            .size(32.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape),
+                    ) {
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .align(Alignment.Center),
+                            )
+                        } else {
+                            Text(
+                                text = (index + 1).toString(),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        ),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                     )
                 }
-
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isActive) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    ),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
             }
         }
     }
