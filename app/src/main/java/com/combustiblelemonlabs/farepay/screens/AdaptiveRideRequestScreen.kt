@@ -100,6 +100,8 @@ private fun AdaptiveRideRequestTablet(
                 uiState = uiState,
                 onPickupChange = viewModel::updatePickup,
                 onDropoffChange = viewModel::updateDropoff,
+                onSelectPickupSuggestion = viewModel::selectPickupSuggestion,
+                onSelectDropoffSuggestion = viewModel::selectDropoffSuggestion,
                 onProposedFareChange = viewModel::updateProposedFare,
                 onPostRideRequest = viewModel::postRideRequest,
                 modifier = Modifier

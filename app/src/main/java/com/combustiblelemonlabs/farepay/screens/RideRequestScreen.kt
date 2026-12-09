@@ -15,9 +15,9 @@ import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +88,8 @@ fun RideRequestScreen(
             uiState = uiState,
             onPickupChange = viewModel::updatePickup,
             onDropoffChange = viewModel::updateDropoff,
+            onSelectPickupSuggestion = viewModel::selectPickupSuggestion,
+            onSelectDropoffSuggestion = viewModel::selectDropoffSuggestion,
             onProposedFareChange = viewModel::updateProposedFare,
             onPostRideRequest = viewModel::postRideRequest,
             modifier = Modifier
@@ -105,25 +107,9 @@ fun RideRequestContent(
     onProposedFareChange: (String) -> Unit,
     onPostRideRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectPickupSuggestion: (String) -> Unit = onPickupChange,
+    onSelectDropoffSuggestion: (String) -> Unit = onDropoffChange,
 ) {
-    val locationSuggestions = listOf(
-        "123 Main St",
-        "456 Oak Ave",
-        "789 Pine Rd",
-        "321 Elm St",
-        "654 Maple Dr",
-        "987 Cedar Ln",
-        "Downtown Central",
-        "North Station",
-        "South Mall",
-        "East Terminal",
-        "West Plaza",
-        "Airport Terminal 1",
-        "Airport Terminal 2",
-        "City Hospital",
-        "University Campus",
-    )
-
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -137,7 +123,9 @@ fun RideRequestContent(
             icon = Icons.Default.Place,
             value = uiState.pickup,
             onValueChange = onPickupChange,
-            suggestions = locationSuggestions,
+            onSuggestionSelect = onSelectPickupSuggestion,
+            suggestions = uiState.pickupSuggestions,
+            isSearching = uiState.isSearchingPickup,
         )
 
         LocationAutocompleteField(
@@ -146,7 +134,9 @@ fun RideRequestContent(
             icon = Icons.Default.Directions,
             value = uiState.dropoff,
             onValueChange = onDropoffChange,
-            suggestions = locationSuggestions,
+            onSuggestionSelect = onSelectDropoffSuggestion,
+            suggestions = uiState.dropoffSuggestions,
+            isSearching = uiState.isSearchingDropoff,
         )
 
         TextField(
@@ -202,18 +192,19 @@ private fun LocationAutocompleteField(
     icon: ImageVector,
     value: String,
     onValueChange: (String) -> Unit,
+    onSuggestionSelect: (String) -> Unit,
     suggestions: List<String>,
+    isSearching: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var filteredSuggestions by remember { mutableStateOf(emptyList<String>()) }
 
-    LaunchedEffect(value) {
-        filteredSuggestions = suggestions.filter { it.lowercase().contains(value.lowercase()) }
+    LaunchedEffect(suggestions) {
+        expanded = suggestions.isNotEmpty()
     }
 
     ExposedDropdownMenuBox(
-        expanded = expanded,
+        expanded = expanded && suggestions.isNotEmpty(),
         onExpandedChange = { expanded = it },
         modifier = modifier,
     ) {
@@ -225,26 +216,36 @@ private fun LocationAutocompleteField(
             },
             label = { Text(text = label) },
             placeholder = { Text(text = placeholder) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true),
             leadingIcon = {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                 )
             },
+            trailingIcon = {
+                if (isSearching) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
         )
 
-        DropdownMenu(
-            expanded = expanded,
+        ExposedDropdownMenu(
+            expanded = expanded && suggestions.isNotEmpty(),
             onDismissRequest = { expanded = false },
         ) {
-            filteredSuggestions.forEach { suggestion ->
+            suggestions.forEach { suggestion ->
                 DropdownMenuItem(
                     text = { Text(text = suggestion) },
                     onClick = {
-                        onValueChange(suggestion)
+                        onSuggestionSelect(suggestion)
                         expanded = false
                     },
                 )

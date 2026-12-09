@@ -3,6 +3,8 @@ package com.combustiblelemonlabs.farepay.di
 import com.combustiblelemonlabs.farepay.data.repository.FarePayNegotiationRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideRepository
+import com.combustiblelemonlabs.farepay.data.repository.PhotonLocationAutocompleteRepository
+import com.combustiblelemonlabs.farepay.domain.repository.LocationAutocompleteRepository
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
@@ -33,4 +35,9 @@ abstract class FarePayModule {
     abstract fun bindRideHistoryRepository(
         rideHistoryRepository: FarePayRideHistoryRepository,
     ): RideHistoryRepository
+
+    @Binds
+    abstract fun bindLocationAutocompleteRepository(
+        locationAutocompleteRepository: PhotonLocationAutocompleteRepository,
+    ): LocationAutocompleteRepository
 }

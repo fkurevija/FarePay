@@ -2,8 +2,10 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
+import com.combustiblelemonlabs.farepay.domain.repository.LocationAutocompleteRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -18,19 +20,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Regression test: a ride created through the request flow must be given a real,
- * non-empty id that the repository can retrieve and that a later fare acceptance
- * can act on. Previously the ride was created with `id = ""` and the negotiation
- * path used a hardcoded "unknown_ride", so acceptance failed with "Ride not found".
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RideRequestViewModelTest {
 
     @Test
     fun `created ride has a non-empty id that is retrievable and accepted`() = runBlocking {
-        // Real dispatchers + a fake in-memory repo (no network delay) so the flow completes
-        // promptly; poll for the condition instead of assuming a fixed duration.
         Dispatchers.setMain(Dispatchers.Default)
         try {
             val repo = InMemoryRideRepository()
@@ -52,12 +46,46 @@ class RideRequestViewModelTest {
             assertNotNull(created, "created ride must be stored under its id")
             assertEquals("Pickup A", created!!.pickup)
 
-            // A later acceptance must target the real ride, not a sentinel.
             val accepted = repo.acceptFare(state.rideId, 18.0)
             assertEquals("ACCEPTED", accepted.status)
             assertEquals(18.0, accepted.proposedFare)
         } finally {
             Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `updatePickup fetches location suggestions after debounce`() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Default)
+        try {
+            val autocompleteRepo = FakeLocationAutocompleteRepository()
+            val useCase = GetLocationAutocompleteUseCase(autocompleteRepo)
+            val vm = RideRequestViewModel(
+                createRideRequestUseCase = CreateRideRequestUseCase(InMemoryRideRepository()),
+                getLocationAutocompleteUseCase = useCase,
+            )
+
+            vm.updatePickup("Main St")
+
+            withTimeout(5_000) {
+                while (vm.uiState.value.pickupSuggestions.isEmpty()) delay(10)
+            }
+
+            val suggestions = vm.uiState.value.pickupSuggestions
+            assertEquals(2, suggestions.size)
+            assertEquals("Main St Result 1", suggestions[0])
+
+            vm.selectPickupSuggestion(suggestions[0])
+            assertEquals("Main St Result 1", vm.uiState.value.pickup)
+            assertTrue(vm.uiState.value.pickupSuggestions.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private class FakeLocationAutocompleteRepository : LocationAutocompleteRepository {
+        override suspend fun searchLocations(query: String): List<String> {
+            return listOf("$query Result 1", "$query Result 2")
         }
     }
 

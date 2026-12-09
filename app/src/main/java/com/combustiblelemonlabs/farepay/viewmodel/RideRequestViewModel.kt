@@ -5,14 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 data class RideRequestState(
     val pickup: String = "",
@@ -23,11 +27,16 @@ data class RideRequestState(
     val error: String? = null,
     /** One-shot: set to the created ride id after a successful request so the screen can navigate with it. */
     val createdRideId: String? = null,
+    val pickupSuggestions: List<String> = emptyList(),
+    val dropoffSuggestions: List<String> = emptyList(),
+    val isSearchingPickup: Boolean = false,
+    val isSearchingDropoff: Boolean = false,
 )
 
 @HiltViewModel
 class RideRequestViewModel @Inject constructor(
     private val createRideRequestUseCase: CreateRideRequestUseCase,
+    private val getLocationAutocompleteUseCase: GetLocationAutocompleteUseCase? = null,
 ) : ViewModel() {
 
     private companion object {
@@ -37,12 +46,101 @@ class RideRequestViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RideRequestState())
     val uiState: StateFlow<RideRequestState> = _uiState.asStateFlow()
 
+    private var pickupJob: Job? = null
+    private var dropoffJob: Job? = null
+
     fun updatePickup(pickup: String) {
         _uiState.value = _uiState.value.copy(pickup = pickup, error = null)
+        searchPickupSuggestions(pickup)
+    }
+
+    fun selectPickupSuggestion(suggestion: String) {
+        pickupJob?.cancel()
+        _uiState.value = _uiState.value.copy(
+            pickup = suggestion,
+            pickupSuggestions = emptyList(),
+            isSearchingPickup = false,
+            error = null,
+        )
     }
 
     fun updateDropoff(dropoff: String) {
         _uiState.value = _uiState.value.copy(dropoff = dropoff, error = null)
+        searchDropoffSuggestions(dropoff)
+    }
+
+    fun selectDropoffSuggestion(suggestion: String) {
+        dropoffJob?.cancel()
+        _uiState.value = _uiState.value.copy(
+            dropoff = suggestion,
+            dropoffSuggestions = emptyList(),
+            isSearchingDropoff = false,
+            error = null,
+        )
+    }
+
+    private fun searchPickupSuggestions(query: String) {
+        pickupJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.length < 2 || getLocationAutocompleteUseCase == null) {
+            _uiState.value = _uiState.value.copy(
+                pickupSuggestions = emptyList(),
+                isSearchingPickup = false,
+            )
+            return
+        }
+
+        pickupJob = viewModelScope.launch {
+            delay(300.milliseconds)
+            _uiState.value = _uiState.value.copy(isSearchingPickup = true)
+            try {
+                val suggestions = getLocationAutocompleteUseCase(trimmed)
+                _uiState.value = _uiState.value.copy(
+                    pickupSuggestions = suggestions,
+                    isSearchingPickup = false,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch pickup suggestions", e)
+                _uiState.value = _uiState.value.copy(
+                    pickupSuggestions = emptyList(),
+                    isSearchingPickup = false,
+                )
+            }
+        }
+    }
+
+    private fun searchDropoffSuggestions(query: String) {
+        dropoffJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.length < 2 || getLocationAutocompleteUseCase == null) {
+            _uiState.value = _uiState.value.copy(
+                dropoffSuggestions = emptyList(),
+                isSearchingDropoff = false,
+            )
+            return
+        }
+
+        dropoffJob = viewModelScope.launch {
+            delay(300.milliseconds)
+            _uiState.value = _uiState.value.copy(isSearchingDropoff = true)
+            try {
+                val suggestions = getLocationAutocompleteUseCase(trimmed)
+                _uiState.value = _uiState.value.copy(
+                    dropoffSuggestions = suggestions,
+                    isSearchingDropoff = false,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch dropoff suggestions", e)
+                _uiState.value = _uiState.value.copy(
+                    dropoffSuggestions = emptyList(),
+                    isSearchingDropoff = false,
+                )
+            }
+        }
     }
 
     fun updateProposedFare(proposedFare: String) {
@@ -74,8 +172,6 @@ class RideRequestViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             try {
-                // Generate a real id up front so the ride is stored under a usable key
-                // and can be propagated to the negotiation/status screens.
                 val rideId = UUID.randomUUID().toString()
                 val rideRequest = RideRequest(
                     id = rideId,
