@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Location Pin Shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54,22 C 42.4,22 33,31.4 33,43 C 33,57 54,81 54,81 C 54,81 75,57 75,43 C 75,31.4 65.6,22 54,22 Z M 54,58 C 45.7,58 39,34.7 39,43 C 39,34.7 45.7,28 54,28 C 62.3,28 69,34.7 69,43 C 69,51.3 62.3,58 54,58 Z" />
+
+    <!-- Ride Car Silhouette inside Pin -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 47,40 L 49.5,34 C 50,33.1 51,32.5 52,32.5 L 56,32.5 C 57,32.5 58,33.1 58.5,34 L 61,40 Z M 44,40 L 64,40 C 64.6,40 65,40.4 65,41 L 65,46 C 65,46.6 64.6,47 64,47 L 44,47 C 43.4,47 43,46.6 43,46 L 43,41 C 43,40.4 43.4,40 44,40 Z M 45,47 h 4 v 3.5 h -4 z M 59,47 h 4 v 3.5 h -4 z" />
+
+    <!-- Fare Badge Base Circle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 66,44 C 72.6,44 78,49.4 78,56 C 78,62.6 72.6,68 66,68 C 59.4,68 54,62.6 54,56 C 54,49.4 59.4,44 66,44 Z" />
+
+    <!-- Cutout for $ in Badge Circle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M 66,50.5 L 66,61.5" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M 68.8,53 C 68.3,51.8 67.2,51.2 66,51.2 C 64.6,51.2 63.5,52.2 63.5,53.5 C 63.5,54.8 64.6,55.5 66,56 L 66.2,56.1 C 67.8,56.6 69,57.3 69,58.8 C 69,60.2 67.7,61.2 66,61.2 C 64.3,61.2 63.2,60.2 62.8,59" />
+</vector>
