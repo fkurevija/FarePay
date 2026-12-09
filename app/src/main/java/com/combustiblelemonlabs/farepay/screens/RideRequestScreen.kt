@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -27,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -99,6 +103,32 @@ fun RideRequestContent(
     onPostRideRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locationSuggestions = listOf(
+        "123 Main St",
+        "456 Oak Ave",
+        "789 Pine Rd",
+        "321 Elm St",
+        "654 Maple Dr",
+        "987 Cedar Ln",
+        "Downtown Central",
+        "North Station",
+        "South Mall",
+        "East Terminal",
+        "West Plaza",
+        "Airport Terminal 1",
+        "Airport Terminal 2",
+        "City Hospital",
+        "University Campus",
+    )
+    var pickupSuggestionsVisible by remember { mutableStateOf(false) }
+    var dropoffSuggestionsVisible by remember { mutableStateOf(false) }
+    val filteredPickupSuggestions = locationSuggestions.filter {
+        it.lowercase().contains(uiState.pickup.lowercase())
+    }
+    val filteredDropoffSuggestions = locationSuggestions.filter {
+        it.lowercase().contains(uiState.dropoff.lowercase())
+    }
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -107,8 +137,11 @@ fun RideRequestContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextField(
-                    value = uiState.pickup,
-                    onValueChange = onPickupChange,
+            value = uiState.pickup,
+            onValueChange = { text ->
+                onPickupChange(text)
+                pickupSuggestionsVisible = text.isNotBlank()
+            },
             label = { Text(text = stringResource(R.string.ride_request_pickup_label)) },
             placeholder = { Text(text = stringResource(R.string.ride_request_pickup_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
@@ -119,11 +152,27 @@ fun RideRequestContent(
                 )
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+            ),
         )
+
+        if (pickupSuggestionsVisible && filteredPickupSuggestions.isNotEmpty()) {
+            LocationSuggestions(
+                suggestions = filteredPickupSuggestions,
+                onSuggestionSelected = { suggestion ->
+                    onPickupChange(suggestion)
+                    pickupSuggestionsVisible = false
+                },
+            )
+        }
 
         TextField(
             value = uiState.dropoff,
-            onValueChange = onDropoffChange,
+            onValueChange = { text ->
+                onDropoffChange(text)
+                dropoffSuggestionsVisible = text.isNotBlank()
+            },
             label = { Text(text = stringResource(R.string.ride_request_dropoff_label)) },
             placeholder = { Text(text = stringResource(R.string.ride_request_dropoff_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
@@ -134,7 +183,20 @@ fun RideRequestContent(
                 )
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+            ),
         )
+
+        if (dropoffSuggestionsVisible && filteredDropoffSuggestions.isNotEmpty()) {
+            LocationSuggestions(
+                suggestions = filteredDropoffSuggestions,
+                onSuggestionSelected = { suggestion ->
+                    onDropoffChange(suggestion)
+                    dropoffSuggestionsVisible = false
+                },
+            )
+        }
 
         TextField(
             value = uiState.proposedFare,
@@ -176,6 +238,32 @@ fun RideRequestContent(
                 )
             } else {
                 Text(text = stringResource(R.string.ride_request_post_button))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationSuggestions(
+    suggestions: List<String>,
+    onSuggestionSelected: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        suggestions.forEach { suggestion ->
+            TextButton(
+                onClick = { onSuggestionSelected(suggestion) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = suggestion,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
