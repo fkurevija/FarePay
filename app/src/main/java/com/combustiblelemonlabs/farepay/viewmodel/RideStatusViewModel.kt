@@ -71,10 +71,10 @@ class RideStatusViewModel @Inject constructor(
         )
         viewModelScope.launch {
             val ride = runCatching { getRideUseCase(rideId) }
-                .onFailure { if (it is CancellationException) throw it }
+                .onFailure { e -> if (e is CancellationException) throw e }
                 .getOrNull()
             val driver = runCatching { rideRepository.getDriverProfile(rideId) }
-                .onFailure { if (it is CancellationException) throw it }
+                .onFailure { e -> if (e is CancellationException) throw e }
                 .getOrNull()
             val mappedStatus = when (ride?.status?.uppercase(Locale.US)) {
                 "IN_PROGRESS" -> RideStatus.InProgress

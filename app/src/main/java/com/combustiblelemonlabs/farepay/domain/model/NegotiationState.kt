@@ -16,5 +16,5 @@ data class NegotiationState(
     val driverId: String,
     val proposedFare: Double,
     val counterOffer: Double? = null,
-    val status: String = "ONGOING"
+    val status: String = "ONGOING",
 )

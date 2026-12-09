@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Delegates to [RideRepository] to record the fare acceptance.
  */
 class AcceptFareUseCase @Inject constructor(
-    private val rideRepository: RideRepository
+    private val rideRepository: RideRepository,
 ) {
 
     /**

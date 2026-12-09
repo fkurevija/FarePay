@@ -26,7 +26,7 @@ class FarePayRideHistoryRepository @Inject constructor() : RideHistoryRepository
     }
 
     override fun getCompletedRides(): List<RideHistory> {
-        return _completedRides.sortedByDescending { it.completedAt.toEpochMilli() }
+        return _completedRides.sortedByDescending { ride -> ride.completedAt.toEpochMilli() }
     }
 
     override fun observeCompletedRides(): StateFlow<List<RideHistory>> =

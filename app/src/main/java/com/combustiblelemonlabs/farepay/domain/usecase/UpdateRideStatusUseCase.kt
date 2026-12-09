@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Delegates to [RideRepository] to persist the status change.
  */
 class UpdateRideStatusUseCase @Inject constructor(
-    private val rideRepository: RideRepository
+    private val rideRepository: RideRepository,
 ) {
 
     /**

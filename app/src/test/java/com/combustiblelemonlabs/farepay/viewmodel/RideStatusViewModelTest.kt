@@ -2,7 +2,6 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
-import com.combustiblelemonlabs.farepay.domain.model.RideStatus as DomainRideStatus
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
@@ -20,7 +19,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import com.combustiblelemonlabs.farepay.domain.model.RideStatus as DomainRideStatus
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RideStatusViewModelTest {
@@ -54,7 +54,7 @@ class RideStatusViewModelTest {
             )
 
             viewModel.initializeRide("ride_1", "old pickup", "old dropoff", "0.00")
-            delay(300)
+            delay(300.milliseconds)
 
             val state = viewModel.uiState.value
             assertEquals(RideStatus.InProgress, state.currentStatus)
@@ -85,11 +85,11 @@ class RideStatusViewModelTest {
             )
 
             viewModel.initializeRide("ride_2", "A", "B", "12.00")
-            delay(300)
+            delay(300.milliseconds)
             assertEquals(RideStatus.Requested, viewModel.uiState.value.currentStatus)
 
             viewModel.acceptRide()
-            delay(300)
+            delay(300.milliseconds)
 
             assertEquals(RideStatus.Accepted, viewModel.uiState.value.currentStatus)
             assertEquals("ACCEPTED", repository.rides.getValue("ride_2").status)
@@ -118,9 +118,9 @@ class RideStatusViewModelTest {
             )
 
             viewModel.initializeRide("ride_3", "123 Main St", "456 Oak Ave", "22.00")
-            delay(300)
+            delay(300.milliseconds)
             viewModel.completeRide()
-            delay(300)
+            delay(300.milliseconds)
 
             assertEquals(RideStatus.Completed, viewModel.uiState.value.currentStatus)
             assertEquals("COMPLETED", repository.rides.getValue("ride_3").status)
@@ -146,7 +146,7 @@ class RideStatusViewModelTest {
             )
 
             viewModel.initializeRide("missing", "A", "B", "10.00")
-            delay(300)
+            delay(300.milliseconds)
 
             assertEquals(RideStatus.Requested, viewModel.uiState.value.currentStatus)
             assertNotNull(viewModel.uiState.value.rideId)

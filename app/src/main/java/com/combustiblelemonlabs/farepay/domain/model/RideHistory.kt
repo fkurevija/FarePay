@@ -22,5 +22,5 @@ data class RideHistory(
     val status: String,
     val completedAt: Instant,
     val driverName: String,
-    val driverRating: Float
+    val driverRating: Float,
 )

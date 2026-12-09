@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Delegates to [RideRepository] to record the counter-offer.
  */
 class SubmitCounterOfferUseCase @Inject constructor(
-    private val rideRepository: RideRepository
+    private val rideRepository: RideRepository,
 ) {
 
     /**

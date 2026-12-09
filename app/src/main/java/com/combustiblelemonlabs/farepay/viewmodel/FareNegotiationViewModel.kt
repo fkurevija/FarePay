@@ -48,7 +48,7 @@ class FareNegotiationViewModel @Inject constructor(
     val uiState: StateFlow<NegotiationState> = _uiState.asStateFlow()
 
     fun updateRideDetails(rideId: String, pickup: String, dropoff: String, proposedFare: String) {
-        if (rideId.isNotEmpty() && _uiState.value.rideId == rideId) return
+        if ((rideId.isNotEmpty()) && (_uiState.value.rideId == rideId)) return
 
         _uiState.value = _uiState.value.copy(
             rideId = rideId,

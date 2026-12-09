@@ -42,6 +42,11 @@ android {
             isReturnDefaultValues = true
         }
     }
+    lint {
+        disable += setOf("GradleDependency", "NewerVersionAvailable")
+        abortOnError = true
+        warningsAsErrors = true
+    }
 }
 
 dependencies {

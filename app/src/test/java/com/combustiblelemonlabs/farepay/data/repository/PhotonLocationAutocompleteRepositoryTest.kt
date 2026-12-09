@@ -53,8 +53,8 @@ class PhotonLocationAutocompleteRepositoryTest {
     fun `parseLocationsFromJson handles invalid json gracefully`() {
         val results = try {
             repository.parseLocationsFromJson("{invalid}")
-        } catch (e: Exception) {
-            emptyList<String>()
+        } catch (_: Exception) {
+            emptyList()
         }
         assertTrue(results.isEmpty())
     }

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FareNegotiationViewModelTest {
@@ -37,7 +38,7 @@ class FareNegotiationViewModelTest {
     @Test
     fun `adjustCounterOffer adds delta to proposed fare when counterOffer is empty`() {
         val dummyRideRepo = object : RideRepository {
-            override suspend fun createRideRequest(rideRequest: com.combustiblelemonlabs.farepay.domain.model.RideRequest) =
+            override suspend fun createRideRequest(rideRequest: RideRequest) =
                 rideRequest
 
             override suspend fun getRide(rideId: String) = null
@@ -131,7 +132,7 @@ class FareNegotiationViewModelTest {
                     viewModel.updateRideDetails("ride_1", "A", "B", "18.00")
 
                     viewModel.acceptFare()
-                    delay(300)
+                    delay(300.milliseconds)
 
                     val state = viewModel.uiState.value
                     assertEquals("18.00", state.proposedFare)

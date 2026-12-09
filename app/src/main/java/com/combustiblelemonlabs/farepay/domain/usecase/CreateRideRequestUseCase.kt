@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Delegates to [RideRepository] to persist the ride request.
  */
 class CreateRideRequestUseCase @Inject constructor(
-    private val rideRepository: RideRepository
+    private val rideRepository: RideRepository,
 ) {
 
     /**

@@ -31,8 +31,9 @@ class FarePayRideRepositoryRealTest {
 
         val fetched = repository.getRide("r1")
         assertNotNull(fetched)
-        assertEquals("123 Main St", fetched!!.pickup)
-        assertEquals(12.5, fetched.proposedFare, 0.001)
+        val f = checkNotNull(fetched)
+        assertEquals("123 Main St", f.pickup)
+        assertEquals(12.5, f.proposedFare, 0.001)
     }
 
     @Test

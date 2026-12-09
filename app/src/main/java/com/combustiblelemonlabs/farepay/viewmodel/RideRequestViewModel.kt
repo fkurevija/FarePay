@@ -82,7 +82,7 @@ class RideRequestViewModel @Inject constructor(
     private fun searchPickupSuggestions(query: String) {
         pickupJob?.cancel()
         val trimmed = query.trim()
-        if (trimmed.length < 2 || getLocationAutocompleteUseCase == null) {
+        if ((trimmed.length < 2) || (getLocationAutocompleteUseCase == null)) {
             _uiState.value = _uiState.value.copy(
                 pickupSuggestions = emptyList(),
                 isSearchingPickup = false,
@@ -114,7 +114,7 @@ class RideRequestViewModel @Inject constructor(
     private fun searchDropoffSuggestions(query: String) {
         dropoffJob?.cancel()
         val trimmed = query.trim()
-        if (trimmed.length < 2 || getLocationAutocompleteUseCase == null) {
+        if ((trimmed.length < 2) || (getLocationAutocompleteUseCase == null)) {
             _uiState.value = _uiState.value.copy(
                 dropoffSuggestions = emptyList(),
                 isSearchingDropoff = false,

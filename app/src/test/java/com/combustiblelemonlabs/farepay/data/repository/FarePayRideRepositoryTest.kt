@@ -39,9 +39,10 @@ class RideRepositoryTest {
         assertNotNull(created)
         assertEquals("ride_202", created.id)
         assertNotNull(retrieved)
-        assertEquals("ride_202", retrieved!!.id)
-        assertEquals("Station A", retrieved!!.pickup)
-        assertEquals(25.00, retrieved!!.proposedFare)
+        val r = checkNotNull(retrieved)
+        assertEquals("ride_202", r.id)
+        assertEquals("Station A", r.pickup)
+        assertEquals(25.00, r.proposedFare)
     }
 
     @Test

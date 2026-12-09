@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Delegates to [NegotiationRepository] to perform the driver matching.
  */
 class MatchRideUseCase @Inject constructor(
-    private val negotiationRepository: NegotiationRepository
+    private val negotiationRepository: NegotiationRepository,
 ) {
 
     /**
