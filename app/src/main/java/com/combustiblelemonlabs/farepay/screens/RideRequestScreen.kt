@@ -15,7 +15,10 @@ import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,8 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -99,6 +106,24 @@ fun RideRequestContent(
     onPostRideRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locationSuggestions = listOf(
+        "123 Main St",
+        "456 Oak Ave",
+        "789 Pine Rd",
+        "321 Elm St",
+        "654 Maple Dr",
+        "987 Cedar Ln",
+        "Downtown Central",
+        "North Station",
+        "South Mall",
+        "East Terminal",
+        "West Plaza",
+        "Airport Terminal 1",
+        "Airport Terminal 2",
+        "City Hospital",
+        "University Campus",
+    )
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -106,34 +131,22 @@ fun RideRequestContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextField(
-                    value = uiState.pickup,
-                    onValueChange = onPickupChange,
-            label = { Text(text = stringResource(R.string.ride_request_pickup_label)) },
-            placeholder = { Text(text = stringResource(R.string.ride_request_pickup_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Place,
-                    contentDescription = null,
-                )
-            },
-            singleLine = true,
+        LocationAutocompleteField(
+            label = stringResource(R.string.ride_request_pickup_label),
+            placeholder = stringResource(R.string.ride_request_pickup_placeholder),
+            icon = Icons.Default.Place,
+            value = uiState.pickup,
+            onValueChange = onPickupChange,
+            suggestions = locationSuggestions,
         )
 
-        TextField(
+        LocationAutocompleteField(
+            label = stringResource(R.string.ride_request_dropoff_label),
+            placeholder = stringResource(R.string.ride_request_dropoff_placeholder),
+            icon = Icons.Default.Directions,
             value = uiState.dropoff,
             onValueChange = onDropoffChange,
-            label = { Text(text = stringResource(R.string.ride_request_dropoff_label)) },
-            placeholder = { Text(text = stringResource(R.string.ride_request_dropoff_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Directions,
-                    contentDescription = null,
-                )
-            },
-            singleLine = true,
+            suggestions = locationSuggestions,
         )
 
         TextField(
@@ -176,6 +189,65 @@ fun RideRequestContent(
                 )
             } else {
                 Text(text = stringResource(R.string.ride_request_post_button))
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun LocationAutocompleteField(
+    label: String,
+    placeholder: String,
+    icon: ImageVector,
+    value: String,
+    onValueChange: (String) -> Unit,
+    suggestions: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var filteredSuggestions by remember { mutableStateOf(emptyList<String>()) }
+
+    LaunchedEffect(value) {
+        filteredSuggestions = suggestions.filter { it.lowercase().contains(value.lowercase()) }
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+    ) {
+        TextField(
+            value = value,
+            onValueChange = { text ->
+                onValueChange(text)
+                expanded = true
+            },
+            label = { Text(text = label) },
+            placeholder = { Text(text = placeholder) },
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            filteredSuggestions.forEach { suggestion ->
+                DropdownMenuItem(
+                    text = { Text(text = suggestion) },
+                    onClick = {
+                        onValueChange(suggestion)
+                        expanded = false
+                    },
+                )
             }
         }
     }
