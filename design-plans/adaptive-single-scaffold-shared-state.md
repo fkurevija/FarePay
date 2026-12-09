@@ -2,6 +2,11 @@
 
 Written against: 63aadc5 Complete ride negotiation flow with repositories, history, and adaptive layouts
 
+## Implementation status
+
+- Nested `Scaffold`/`TopAppBar`: **not present** — each tablet variant (`AdaptiveDriverDashboardTablet`, `AdaptiveFareNegotiationTablet`, `AdaptiveRideRequestTablet`) has exactly one `Scaffold` with one `TopAppBar` spanning both panes. Phone content composables (`DriverDashboardContent`, `FareNegotiationContent`, `RideRequestContent`) are called without their own `Scaffold`. Verified against current code.
+- Shared ViewModel state across panes: **present** — `AdaptiveFareNegotiationTablet` feeds both left pane (`uiState.pickup`/`dropoff`/`proposedFare`) and right pane (`FareNegotiationContent(uiState)`) from `viewModel.uiState`. `AdaptiveDriverDashboardTablet` and `AdaptiveRideRequestTablet` feed the left pane from `uiState`; the right pane is a static info card (hint text only, no divergent data). Verified against current code.
+
 ## Evidence chain
 
 - Surface: `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveDriverDashboardScreen.kt#L68-L145`, `AdaptiveFareNegotiationScreen.kt#L60-L135`, `AdaptiveRideRequestScreen.kt#L80-L149`.
@@ -13,7 +18,8 @@ Written against: 63aadc5 Complete ride negotiation flow with repositories, histo
 
 ## Design decision
 
-Use a single `Scaffold`/`TopAppBar` per destination — remove the nested tablet `Scaffold`/`TopAppBar` and let the phone content composable own its app bar. Feed both tablet panes from the same ViewModel `uiState` so left/right panes stay in sync (no static route data in one pane, ViewModel in the other).
+1. Single `Scaffold`/`TopAppBar` per destination — **no action needed** — tablet variants already use a single `Scaffold` with one `TopAppBar`; phone content composables carry no `Scaffold` of their own.
+2. Feed both tablet panes from `ViewModel.uiState` — **present** — `AdaptiveFareNegotiationTablet` shares `uiState` across both panes; driver dashboard and ride request right panes are static info cards with no divergent data source.
 
 ## Reuse
 
@@ -23,18 +29,10 @@ Use a single `Scaffold`/`TopAppBar` per destination — remove the nested tablet
 
 ## Changes
 
-1. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveDriverDashboardScreen.kt`
-   - Change: Remove nested `Scaffold`/`TopAppBar` in tablet variant; share phone `DriverDashboardScreen` content with a single top bar.
-   - Preserve: Two-pane tablet layout, ride cards, navigation target.
-   - Verify: One `TopAppBar` per destination; no stacked app bars.
-2. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveFareNegotiationScreen.kt`
-   - Change: Remove nested `Scaffold`/`TopAppBar`; feed both left and right panes from `FareNegotiationViewModel.uiState` (not static route data).
-   - Preserve: Two-pane layout, counter-offer flow, matched navigation.
-   - Verify: Left and right panes show consistent fare data.
-3. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveRideRequestScreen.kt`
-   - Change: Remove nested `Scaffold`/`TopAppBar`; share phone content with a single top bar.
-   - Preserve: Two-pane layout, form, navigation target.
-   - Verify: One `TopAppBar` per destination.
+No source changes required — verified against current code:
+- `AdaptiveDriverDashboardTablet.kt`, `AdaptiveFareNegotiationTablet.kt`, `AdaptiveRideRequestTablet.kt` each have one `Scaffold` + one `TopAppBar` (no nesting).
+- `AdaptiveFareNegotiationTablet` feeds both panes from `viewModel.uiState`.
+- `AdaptiveDriverDashboardTablet` and `AdaptiveRideRequestTablet` feed the left pane from `uiState`; right pane is a static info card.
 
 ## Scope
 

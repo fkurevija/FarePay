@@ -2,6 +2,11 @@
 
 Written against: 63aadc5 Complete ride negotiation flow with repositories, history, and adaptive layouts
 
+## Implementation status
+
+- Duplicate tablet title: **not present** — `RideDetailsTabletCard` has no title `Text`; the tablet `Scaffold` top bar carries the screen title. Verified against current code.
+- `StatusActions` extraction: **implemented in `5c0e7b4`**. Share/SOS row + `SosConfirmationDialog` extracted into `StatusActions(context, viewModel, shareTripTitle)` in `RideStatusScreen.kt`, used by both `RideStatusScreen` (phone) and `AdaptiveRideStatusScreen` (tablet). The previously duplicated inline `SafetyControlsRow` + `SosConfirmationDialog` blocks are removed from both files.
+
 ## Evidence chain
 
 - Surface: `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveRideStatusScreen.kt#L73-L98` (tablet details card title) and `RideStatusScreen.kt` (shared phone content title); share/SOS UI duplicated across both files.
@@ -13,7 +18,8 @@ Written against: 63aadc5 Complete ride negotiation flow with repositories, histo
 
 ## Design decision
 
-Remove one title — keep the title in the shared `RideStatusScreen` content and remove the duplicate from the tablet details card. Extract shared `StatusActions` (share + SOS) composable used by both phone and tablet so actions are defined once.
+1. Duplicate tablet title: **no action needed** — `RideDetailsTabletCard` already has no duplicate title; tablet `Scaffold` top bar owns the screen title.
+2. Extract shared `StatusActions` (share + SOS) composable — **implemented in `5c0e7b4`**. `StatusActions(context, viewModel, shareTripTitle)` in `RideStatusScreen.kt` encapsulates `SafetyControlsRow` + `SosConfirmationDialog` + dialog state. Both phone and tablet call it with their local `context`, `viewModel`, and `shareTripTitle`.
 
 ## Reuse
 
@@ -22,14 +28,13 @@ Remove one title — keep the title in the shared `RideStatusScreen` content and
 
 ## Changes
 
-1. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveRideStatusScreen.kt`
-   - Change: Remove the duplicate `Text(ride_status_title)` from the tablet details card; use shared `StatusActions` for share/SOS.
-   - Preserve: Tablet two-pane layout, route data, navigation behavior.
-   - Verify: Single title on tablet status screen; share/SOS defined once.
-2. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/RideStatusScreen.kt`
-   - Change: Extract `StatusActions` composable (share + SOS) from inline UI.
-   - Preserve: All phone behavior.
-   - Verify: `StatusActions` reusable by tablet variant.
+1. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/RideStatusScreen.kt` (commit `5c0e7b4`)
+   - Added `StatusActions(context, viewModel, shareTripTitle)` composable encapsulating `SafetyControlsRow` + `SosConfirmationDialog` + dialog state.
+   - Replaced inline `SafetyControlsRow` + `SosConfirmationDialog` block with `StatusActions(...)` call.
+   - Removed now-unused `showSosDialog` local state.
+2. `app/src/main/java/com/combustiblelemonlabs/farepay/screens/AdaptiveRideStatusScreen.kt` (commit `5c0e7b4`)
+   - Replaced inline `SafetyControlsRow` + `SosConfirmationDialog` block with `StatusActions(...)` call.
+   - Removed now-unused `showSosDialog` local state.
 
 ## Scope
 
