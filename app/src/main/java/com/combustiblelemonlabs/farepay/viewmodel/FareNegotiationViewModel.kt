@@ -178,5 +178,5 @@ class FareNegotiationViewModel @Inject constructor(
     }
 
     private fun parseFare(raw: String): Double? =
-        raw.replace("$", "").trim().toDoubleOrNull()
+        raw.replace("$", "").replace(",", "").trim().toDoubleOrNull()
 }

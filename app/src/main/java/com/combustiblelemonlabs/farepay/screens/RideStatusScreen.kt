@@ -90,6 +90,39 @@ fun sendSosBroadcast(
     )
 }
 
+@Composable
+fun StatusActions(
+    context: Context,
+    viewModel: RideStatusViewModel,
+    shareTripTitle: String,
+) {
+    var showSosDialog by remember { mutableStateOf(false) }
+
+    SafetyControlsRow(
+        onShareTrip = {
+            shareTripDetails(
+                context = context,
+                details = viewModel.getTripDetailsForSharing(),
+                shareTripTitle = shareTripTitle,
+            )
+        },
+        onSosClick = { showSosDialog = true },
+    )
+
+    if (showSosDialog) {
+        SosConfirmationDialog(
+            onConfirm = {
+                showSosDialog = false
+                sendSosBroadcast(
+                    context = context,
+                    details = viewModel.getTripDetailsForSharing(),
+                )
+            },
+            onDismiss = { showSosDialog = false },
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideStatusScreen(
@@ -103,7 +136,6 @@ fun RideStatusScreen(
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    var showSosDialog by remember { mutableStateOf(false) }
     val shareTripTitle = stringResource(R.string.share_trip_title)
 
     val requestedMsg = stringResource(R.string.banner_ride_requested)
@@ -184,29 +216,11 @@ fun RideStatusScreen(
                 onCompleteRide = viewModel::completeRide,
             )
 
-            SafetyControlsRow(
-                onShareTrip = {
-                    shareTripDetails(
-                        context = context,
-                        details = viewModel.getTripDetailsForSharing(),
-                        shareTripTitle = shareTripTitle,
-                    )
-                },
-                onSosClick = { showSosDialog = true },
+            StatusActions(
+                context = context,
+                viewModel = viewModel,
+                shareTripTitle = shareTripTitle,
             )
-
-            if (showSosDialog) {
-                SosConfirmationDialog(
-                    onConfirm = {
-                        showSosDialog = false
-                        sendSosBroadcast(
-                            context = context,
-                            details = viewModel.getTripDetailsForSharing(),
-                        )
-                    },
-                    onDismiss = { showSosDialog = false },
-                )
-            }
         }
     }
 }

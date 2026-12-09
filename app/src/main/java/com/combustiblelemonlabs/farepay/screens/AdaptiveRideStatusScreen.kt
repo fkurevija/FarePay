@@ -87,7 +87,6 @@ private fun AdaptiveRideStatusTablet(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val shareTripTitle = stringResource(R.string.share_trip_title)
-    var showSosDialog by remember { mutableStateOf(false) }
 
     val requestedMsg = stringResource(R.string.banner_ride_requested)
     val acceptedMsg = stringResource(R.string.banner_ride_accepted)
@@ -171,29 +170,11 @@ private fun AdaptiveRideStatusTablet(
                     onCompleteRide = viewModel::completeRide,
                 )
 
-                SafetyControlsRow(
-                    onShareTrip = {
-                        shareTripDetails(
-                            context = context,
-                            details = viewModel.getTripDetailsForSharing(),
-                            shareTripTitle = shareTripTitle,
-                        )
-                    },
-                    onSosClick = { showSosDialog = true },
+                StatusActions(
+                    context = context,
+                    viewModel = viewModel,
+                    shareTripTitle = shareTripTitle,
                 )
-
-                if (showSosDialog) {
-                    SosConfirmationDialog(
-                        onConfirm = {
-                            showSosDialog = false
-                            sendSosBroadcast(
-                                context = context,
-                                details = viewModel.getTripDetailsForSharing(),
-                            )
-                        },
-                        onDismiss = { showSosDialog = false },
-                    )
-                }
             }
         }
     }
