@@ -115,6 +115,10 @@ fun FarePayNavHost() {
                             )
                         },
                         onStatusMessage = { bannerMessage = it },
+                        onNavigateBack = {
+                            navController.popBackStack()
+                            navController.popBackStack()
+                        },
                     )
                 }
 

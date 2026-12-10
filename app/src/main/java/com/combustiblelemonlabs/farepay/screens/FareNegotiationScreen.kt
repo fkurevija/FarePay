@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
@@ -57,6 +59,7 @@ fun FareNegotiationScreen(
     onMatched: (String) -> Unit = {},
         onStatusMessage: (String) -> Unit = {},
         showTopBar: Boolean = true,
+    onNavigateBack: () -> Unit = {},
     ) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -101,19 +104,35 @@ fun FareNegotiationScreen(
                     }
                 },
     ) { innerPadding ->
-        FareNegotiationContent(
-            uiState = uiState,
-            onCounterOfferChange = viewModel::updateCounterOffer,
-            onAdjustCounterOffer = viewModel::adjustCounterOffer,
-            onAdjustCounterOfferPercent = viewModel::adjustCounterOfferPercent,
-            onAcceptFare = viewModel::acceptFare,
-            onSubmitCounterOffer = viewModel::submitCounterOffer,
-            onResetNegotiation = viewModel::resetNegotiation,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            showDetailsCard = true,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (!showTopBar) {
+                Button(
+                    onClick = onNavigateBack,
+                    modifier = Modifier.semantics { contentDescription = "Back to role selection" },
+                ) {
+                    Text(text = "Back to Role Selection")
+                }
+            }
+            FareNegotiationContent(
+                uiState = uiState,
+                onCounterOfferChange = viewModel::updateCounterOffer,
+                onAdjustCounterOffer = viewModel::adjustCounterOffer,
+                onAdjustCounterOfferPercent = viewModel::adjustCounterOfferPercent,
+                onAcceptFare = viewModel::acceptFare,
+                onSubmitCounterOffer = viewModel::submitCounterOffer,
+                onResetNegotiation = viewModel::resetNegotiation,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                showDetailsCard = true,
+            )
+        }
     }
 }
 

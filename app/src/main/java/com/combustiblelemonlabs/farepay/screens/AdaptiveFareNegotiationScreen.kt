@@ -40,6 +40,7 @@ fun AdaptiveFareNegotiationScreen(
     modifier: Modifier = Modifier,
     onMatched: (String) -> Unit = {},
     onStatusMessage: (String) -> Unit = {},
+    onNavigateBack: () -> Unit = {},
 ) {
     val isTablet = isTabletSize()
 
@@ -49,6 +50,7 @@ fun AdaptiveFareNegotiationScreen(
             modifier = modifier,
             onMatched = onMatched,
             onStatusMessage = onStatusMessage,
+            onNavigateBack = onNavigateBack,
         )
     } else {
         FareNegotiationScreen(
@@ -57,6 +59,7 @@ fun AdaptiveFareNegotiationScreen(
                     onMatched = onMatched,
                     onStatusMessage = onStatusMessage,
                     showTopBar = false,
+                    onNavigateBack = onNavigateBack,
                 )
     }
 }
@@ -68,6 +71,7 @@ private fun AdaptiveFareNegotiationTablet(
     modifier: Modifier,
     onMatched: (String) -> Unit,
     onStatusMessage: (String) -> Unit,
+    onNavigateBack: () -> Unit = {},
 ) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -105,6 +109,13 @@ private fun AdaptiveFareNegotiationTablet(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
+                navigationIcon = {
+                    androidx.compose.material3.TextButton(
+                        onClick = onNavigateBack,
+                    ) {
+                        androidx.compose.material3.Text(text = "Back")
+                    }
+                },
             )
         },
     ) { innerPadding ->
