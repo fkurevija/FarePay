@@ -9,17 +9,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -28,14 +31,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
+import com.combustiblelemonlabs.farepay.viewmodel.RoleSelectionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleSelectionScreen(
-    onRiderSelected: () -> Unit,
-    onDriverSelected: () -> Unit,
+    uiState: RoleSelectionViewModel.UiState,
+    onRoleSelected: (SessionRole) -> Unit,
     onTripHistorySelected: () -> Unit,
+    onConfirmSwitch: () -> Unit,
+    onDismissSwitch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -74,13 +81,15 @@ fun RoleSelectionScreen(
                 RoleOptionCard(
                     title = stringResource(R.string.role_rider),
                     subtitle = stringResource(R.string.role_rider_subtitle),
-                    onClick = onRiderSelected,
+                    onClick = { onRoleSelected(SessionRole.RIDER) },
+                    enabled = !uiState.isBusy,
                     modifier = Modifier.weight(1f),
                 )
                 RoleOptionCard(
                     title = stringResource(R.string.role_driver),
                     subtitle = stringResource(R.string.role_driver_subtitle),
-                    onClick = onDriverSelected,
+                    onClick = { onRoleSelected(SessionRole.DRIVER) },
+                    enabled = !uiState.isBusy,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -89,9 +98,14 @@ fun RoleSelectionScreen(
                 title = stringResource(R.string.role_trip_history),
                 subtitle = stringResource(R.string.role_trip_history_subtitle),
                 onClick = onTripHistorySelected,
+                enabled = !uiState.isBusy,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            RoleSwitchMessages(uiState)
         }
+
+        RoleSwitchDialog(uiState, onConfirmSwitch, onDismissSwitch)
     }
 }
 
@@ -101,11 +115,13 @@ private fun RoleOptionCard(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Card(
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.4f)
             .semantics { role = Role.Button }
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
@@ -130,14 +146,70 @@ private fun RoleOptionCard(
     }
 }
 
+@Composable
+internal fun RoleSwitchMessages(uiState: RoleSelectionViewModel.UiState) {
+    if (uiState.isBusy) {
+        Text(
+            text = uiState.busyMessage ?: stringResource(R.string.switch_role_busy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    uiState.error?.let { error ->
+        Text(
+            text = error,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+internal fun RoleSwitchDialog(
+    uiState: RoleSelectionViewModel.UiState,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val pendingRole = uiState.pendingRole
+    if (pendingRole != null) {
+        val roleName = if (pendingRole == SessionRole.RIDER) {
+            stringResource(R.string.role_rider)
+        } else {
+            stringResource(R.string.role_driver)
+        }
+
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(text = stringResource(R.string.switch_role_title)) },
+            text = { Text(text = stringResource(R.string.switch_role_message)) },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text(text = stringResource(R.string.switch_role_confirm, roleName))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.switch_role_cancel))
+                }
+            },
+        )
+    }
+}
+
 @Preview(showBackground = true, name = "Role Selection Preview")
 @Composable
 fun RoleSelectionPreview() {
     FarePayTheme {
         RoleSelectionScreen(
-            onRiderSelected = {},
-            onDriverSelected = {},
-            onTripHistorySelected = {},
-        )
+                    uiState = RoleSelectionViewModel.UiState(),
+                    onRoleSelected = {},
+                    onTripHistorySelected = {},
+                    onConfirmSwitch = {},
+                    onDismissSwitch = {},
+                )
     }
 }

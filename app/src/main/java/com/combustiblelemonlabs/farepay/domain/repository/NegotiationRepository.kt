@@ -27,6 +27,20 @@ interface NegotiationRepository {
     suspend fun matchRide(rideId: String): NegotiationState
 
     /**
+         * Clears all negotiation states.
+         *
+         * Fakes may omit this; the production implementation overrides it.
+         */
+        suspend fun clearNegotiations() = Unit
+
+    /**
+     * Returns true if any negotiation state exists.
+     *
+     * Fakes may omit this; the production implementation overrides it.
+     */
+    suspend fun hasNegotiations(): Boolean = false
+
+    /**
      * Observes the negotiation state for a given ride.
      *
      * @param rideId the ID of the ride to observe

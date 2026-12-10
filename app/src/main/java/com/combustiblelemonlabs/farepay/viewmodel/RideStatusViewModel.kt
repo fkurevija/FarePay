@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.domain.model.RideHistory
 import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
@@ -35,11 +36,13 @@ enum class RideStatus {
     Requested,
     Accepted,
     InProgress,
-    Completed
+    Completed,
+    Cancelled,
 }
 
 @HiltViewModel
 class RideStatusViewModel @Inject constructor(
+    private val sessionStateHolder: SessionStateHolder,
     private val updateRideStatusUseCase: UpdateRideStatusUseCase,
     private val getRideUseCase: GetRideUseCase,
     private val rideRepository: RideRepository,
@@ -79,7 +82,8 @@ class RideStatusViewModel @Inject constructor(
             val mappedStatus = when (ride?.status?.uppercase(Locale.US)) {
                 "IN_PROGRESS" -> RideStatus.InProgress
                 "COMPLETED" -> RideStatus.Completed
-                "ACCEPTED" -> RideStatus.Accepted
+                                "CANCELLED" -> RideStatus.Cancelled
+                                "ACCEPTED" -> RideStatus.Accepted
                 else -> _uiState.value.currentStatus
             }
             _uiState.value = _uiState.value.copy(
@@ -102,18 +106,21 @@ class RideStatusViewModel @Inject constructor(
                     currentStatus = RideStatus.Accepted,
                     error = null,
                 )
-                try {
-                    val rideId = _uiState.value.rideId
-                    updateRideStatusUseCase(rideId, "ACCEPTED")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to accept ride", e)
-                    _uiState.value = _uiState.value.copy(
-                        currentStatus = RideStatus.Requested,
-                        error = "Failed to accept ride. Please try again.",
-                    )
-                }
+                sessionStateHolder.beginOperation()
+                                try {
+                                    val rideId = _uiState.value.rideId
+                                    updateRideStatusUseCase(rideId, "ACCEPTED")
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Failed to accept ride", e)
+                                    _uiState.value = _uiState.value.copy(
+                                        currentStatus = RideStatus.Requested,
+                                        error = "Failed to accept ride. Please try again.",
+                                    )
+                                } finally {
+                                    sessionStateHolder.endOperation()
+                                }
             }
         }
     }
@@ -125,18 +132,21 @@ class RideStatusViewModel @Inject constructor(
                     currentStatus = RideStatus.InProgress,
                     error = null,
                 )
-                try {
-                    val rideId = _uiState.value.rideId
-                    updateRideStatusUseCase(rideId, "IN_PROGRESS")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to start ride", e)
-                    _uiState.value = _uiState.value.copy(
-                        currentStatus = RideStatus.Accepted,
-                        error = "Failed to start ride. Please try again.",
-                    )
-                }
+                sessionStateHolder.beginOperation()
+                                try {
+                                    val rideId = _uiState.value.rideId
+                                    updateRideStatusUseCase(rideId, "IN_PROGRESS")
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Failed to start ride", e)
+                                    _uiState.value = _uiState.value.copy(
+                                        currentStatus = RideStatus.Accepted,
+                                        error = "Failed to start ride. Please try again.",
+                                    )
+                                } finally {
+                                    sessionStateHolder.endOperation()
+                                }
             }
         }
     }
@@ -148,9 +158,10 @@ class RideStatusViewModel @Inject constructor(
                     currentStatus = RideStatus.Completed,
                     error = null,
                 )
-                try {
-                    val state = _uiState.value
-                    updateRideStatusUseCase(state.rideId, "COMPLETED")
+                sessionStateHolder.beginOperation()
+                                try {
+                                    val state = _uiState.value
+                                    updateRideStatusUseCase(state.rideId, "COMPLETED")
                     val fareAmount = state.agreedFare.replace("$", "").trim().toDoubleOrNull() ?: 0.0
                     rideHistoryRepository.addCompletedRide(
                         RideHistory(
@@ -167,27 +178,55 @@ class RideStatusViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to complete ride", e)
-                    _uiState.value = _uiState.value.copy(
-                        currentStatus = RideStatus.InProgress,
-                        error = "Failed to complete ride. Please try again.",
-                    )
-                }
-            }
-        }
-    }
+                                    Log.e(TAG, "Failed to complete ride", e)
+                                    _uiState.value = _uiState.value.copy(
+                                        currentStatus = RideStatus.InProgress,
+                                        error = "Failed to complete ride. Please try again.",
+                                    )
+                                } finally {
+                                    sessionStateHolder.endOperation()
+                                }
+                            }
+                        }
+                    }
 
-    fun getTripDetailsForSharing(): String {
-        val state = _uiState.value
-        return listOf(
-            "FarePay Trip Details",
-            "------------------",
-            "Pickup: " + state.pickup.ifEmpty { "Not set" },
-            "Dropoff: " + state.dropoff.ifEmpty { "Not set" },
-            "Agreed Fare: " + state.agreedFare.ifEmpty { "Not set" },
-            "Driver: " + state.driverName.ifEmpty { "Not assigned" },
-            "Driver Rating: " + state.driverRating.toString() + " stars",
-            "Vehicle: " + state.vehicleInfo.ifEmpty { "Not available" },
-        ).joinToString(separator = "\n")
-    }
-}
+                    fun cancelRide() {
+                        viewModelScope.launch {
+                            val previousStatus = _uiState.value.currentStatus
+                            if (previousStatus == RideStatus.Requested || previousStatus == RideStatus.Accepted) {
+                                _uiState.value = _uiState.value.copy(
+                                    currentStatus = RideStatus.Cancelled,
+                                    error = null,
+                                )
+                                sessionStateHolder.beginOperation()
+                                try {
+                                    updateRideStatusUseCase(_uiState.value.rideId, "CANCELLED")
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Failed to cancel ride", e)
+                                    _uiState.value = _uiState.value.copy(
+                                        currentStatus = previousStatus,
+                                        error = "Failed to cancel ride. Please try again.",
+                                    )
+                                } finally {
+                                    sessionStateHolder.endOperation()
+                                }
+                            }
+                        }
+                    }
+
+                    fun getTripDetailsForSharing(): String {
+                        val state = _uiState.value
+                        return listOf(
+                            "FarePay Trip Details",
+                            "------------------",
+                            "Pickup: " + state.pickup.ifEmpty { "Not set" },
+                            "Dropoff: " + state.dropoff.ifEmpty { "Not set" },
+                            "Agreed Fare: " + state.agreedFare.ifEmpty { "Not set" },
+                            "Driver: " + state.driverName.ifEmpty { "Not assigned" },
+                            "Driver Rating: " + state.driverRating.toString() + " stars",
+                            "Vehicle: " + state.vehicleInfo.ifEmpty { "Not available" },
+                        ).joinToString(separator = "\n")
+                    }
+                }

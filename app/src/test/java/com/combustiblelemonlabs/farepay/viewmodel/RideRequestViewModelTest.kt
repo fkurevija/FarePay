@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.repository.LocationAutocompleteRepository
@@ -28,7 +29,10 @@ class RideRequestViewModelTest {
         Dispatchers.setMain(Dispatchers.Default)
         try {
             val repo = InMemoryRideRepository()
-            val vm = RideRequestViewModel(CreateRideRequestUseCase(repo))
+            val vm = RideRequestViewModel(
+                SessionStateHolder(),
+                CreateRideRequestUseCase(repo),
+            )
             vm.updatePickup("Pickup A")
             vm.updateDropoff("Dropoff B")
             vm.updateProposedFare("15.00")
@@ -61,9 +65,10 @@ class RideRequestViewModelTest {
             val autocompleteRepo = FakeLocationAutocompleteRepository()
             val useCase = GetLocationAutocompleteUseCase(autocompleteRepo)
             val vm = RideRequestViewModel(
-                createRideRequestUseCase = CreateRideRequestUseCase(InMemoryRideRepository()),
-                getLocationAutocompleteUseCase = useCase,
-            )
+                            sessionStateHolder = SessionStateHolder(),
+                            createRideRequestUseCase = CreateRideRequestUseCase(InMemoryRideRepository()),
+                            getLocationAutocompleteUseCase = useCase,
+                        )
 
             vm.updatePickup("Main St")
 

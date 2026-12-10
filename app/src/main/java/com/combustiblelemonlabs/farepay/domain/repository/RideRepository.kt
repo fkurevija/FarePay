@@ -35,6 +35,13 @@ interface RideRepository {
     suspend fun getRides(): List<RideRequest> = emptyList()
 
     /**
+         * Clears all ride requests and cached ride statuses.
+         *
+         * Fakes may omit this; the production implementation overrides it.
+         */
+        suspend fun clearRides() = Unit
+
+    /**
      * Accepts a proposed fare for a ride.
      *
      * @param rideId the ID of the ride

@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatusState
@@ -131,8 +132,9 @@ fun RideStatusScreen(
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-    onStatusMessage: (String) -> Unit = {},
-) {
+        onStatusMessage: (String) -> Unit = {},
+        role: SessionRole = SessionRole.RIDER,
+    ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -142,6 +144,7 @@ fun RideStatusScreen(
     val acceptedMsg = stringResource(R.string.banner_ride_accepted)
     val inProgressMsg = stringResource(R.string.banner_ride_in_progress)
     val completedMsg = stringResource(R.string.banner_ride_completed)
+    val cancelledMsg = stringResource(R.string.ride_status_cancelled_title)
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -153,18 +156,19 @@ fun RideStatusScreen(
     }
 
     LaunchedEffect(uiState.currentStatus) {
-        when (uiState.currentStatus) {
-            RideStatus.Requested -> onStatusMessage(requestedMsg)
-            RideStatus.Accepted -> onStatusMessage(acceptedMsg)
-            RideStatus.InProgress -> onStatusMessage(inProgressMsg)
-            RideStatus.Completed -> onStatusMessage(completedMsg)
+            when (uiState.currentStatus) {
+                RideStatus.Requested -> onStatusMessage(requestedMsg)
+                RideStatus.Accepted -> onStatusMessage(acceptedMsg)
+                RideStatus.InProgress -> onStatusMessage(inProgressMsg)
+                RideStatus.Completed -> onStatusMessage(completedMsg)
+                RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
+            }
         }
-    }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
+        Scaffold(
+            modifier = modifier,
+            topBar = {
+                TopAppBar(
                 title = {
                     Text(text = stringResource(R.string.ride_status_title))
                 },
@@ -211,9 +215,11 @@ fun RideStatusScreen(
 
             RideStatusActionSection(
                 uiState = uiState,
+                role = role,
                 onAcceptRide = viewModel::acceptRide,
                 onStartRide = viewModel::startRide,
                 onCompleteRide = viewModel::completeRide,
+                onCancelRide = viewModel::cancelRide,
             )
 
             StatusActions(
@@ -368,9 +374,11 @@ fun DriverInfoCard(
 @Composable
 fun RideStatusActionSection(
     uiState: RideStatusState,
+    role: SessionRole,
     onAcceptRide: () -> Unit,
     onStartRide: () -> Unit,
     onCompleteRide: () -> Unit,
+    onCancelRide: () -> Unit,
 ) {
     if (uiState.error != null) {
         Text(
@@ -383,33 +391,67 @@ fun RideStatusActionSection(
 
     when (uiState.currentStatus) {
         RideStatus.Requested -> {
-            Button(
-                onClick = onAcceptRide,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.ride_status_accept_button))
+            if (role == SessionRole.DRIVER) {
+                Button(
+                    onClick = onAcceptRide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.ride_status_accept_button))
+                }
+            } else {
+                FilledTonalButton(
+                    onClick = onCancelRide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.ride_status_cancel_button))
+                }
             }
         }
 
         RideStatus.Accepted -> {
-            Button(
-                onClick = onStartRide,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.ride_status_start_ride_button))
+            if (role == SessionRole.DRIVER) {
+                Button(
+                    onClick = onStartRide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.ride_status_start_ride_button))
+                }
+            } else {
+                FilledTonalButton(
+                    onClick = onCancelRide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.ride_status_cancel_button))
+                }
             }
         }
 
         RideStatus.InProgress -> {
-            Button(
-                onClick = onCompleteRide,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.ride_status_complete_ride_button))
+            if (role == SessionRole.DRIVER) {
+                Button(
+                    onClick = onCompleteRide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.ride_status_complete_ride_button))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.ride_status_driver_en_route),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
         RideStatus.Completed -> Unit
+
+        RideStatus.Cancelled -> {
+            Text(
+                text = stringResource(R.string.ride_status_cancelled_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -519,7 +561,7 @@ fun RideStatusStepper(
         ) {
             statuses.forEachIndexed { index, (status, label) ->
                 val isActive = status == currentStatus
-                val isCompleted = status.ordinal <= currentStatus.ordinal
+                val isCompleted = currentStatus != RideStatus.Cancelled && status.ordinal <= currentStatus.ordinal
                 val stepStateDesc = when {
                     isActive -> currentText
                     isCompleted -> completedText
@@ -613,6 +655,11 @@ fun StatusMessage(
             title = stringResource(R.string.ride_status_completed_title)
             subtitle = stringResource(R.string.ride_status_completed_subtitle)
             icon = Icons.Default.CheckCircle
+        }
+        RideStatus.Cancelled -> {
+            title = stringResource(R.string.ride_status_cancelled_title)
+            subtitle = stringResource(R.string.ride_status_cancelled_subtitle)
+            icon = Icons.Default.Warning
         }
     }
 

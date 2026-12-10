@@ -24,9 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
@@ -48,29 +46,32 @@ fun AdaptiveRideStatusScreen(
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-    onStatusMessage: (String) -> Unit = {},
-) {
-    val isTablet = isTabletSize()
+        onStatusMessage: (String) -> Unit = {},
+        role: SessionRole = SessionRole.RIDER,
+    ) {
+        val isTablet = isTabletSize()
 
-    if (isTablet) {
-        AdaptiveRideStatusTablet(
-            rideId = rideId,
-            pickup = pickup,
-            dropoff = dropoff,
-            agreedFare = agreedFare,
-            onStatusMessage = onStatusMessage,
-            modifier = modifier,
-        )
-    } else {
-        RideStatusScreen(
-            rideId = rideId,
-            pickup = pickup,
-            dropoff = dropoff,
-            agreedFare = agreedFare,
-            onStatusMessage = onStatusMessage,
-            modifier = modifier,
-        )
-    }
+        if (isTablet) {
+            AdaptiveRideStatusTablet(
+                rideId = rideId,
+                pickup = pickup,
+                dropoff = dropoff,
+                agreedFare = agreedFare,
+                onStatusMessage = onStatusMessage,
+                role = role,
+                modifier = modifier,
+            )
+        } else {
+            RideStatusScreen(
+                rideId = rideId,
+                pickup = pickup,
+                dropoff = dropoff,
+                agreedFare = agreedFare,
+                onStatusMessage = onStatusMessage,
+                role = role,
+                modifier = modifier,
+            )
+        }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +82,7 @@ private fun AdaptiveRideStatusTablet(
     dropoff: String,
     agreedFare: String,
     onStatusMessage: (String) -> Unit,
+    role: SessionRole,
     modifier: Modifier,
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
@@ -92,6 +94,7 @@ private fun AdaptiveRideStatusTablet(
     val acceptedMsg = stringResource(R.string.banner_ride_accepted)
     val inProgressMsg = stringResource(R.string.banner_ride_in_progress)
     val completedMsg = stringResource(R.string.banner_ride_completed)
+    val cancelledMsg = stringResource(R.string.ride_status_cancelled_title)
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -103,18 +106,19 @@ private fun AdaptiveRideStatusTablet(
     }
 
     LaunchedEffect(uiState.currentStatus) {
-        when (uiState.currentStatus) {
-            RideStatus.Requested -> onStatusMessage(requestedMsg)
-            RideStatus.Accepted -> onStatusMessage(acceptedMsg)
-            RideStatus.InProgress -> onStatusMessage(inProgressMsg)
-            RideStatus.Completed -> onStatusMessage(completedMsg)
+            when (uiState.currentStatus) {
+                RideStatus.Requested -> onStatusMessage(requestedMsg)
+                RideStatus.Accepted -> onStatusMessage(acceptedMsg)
+                RideStatus.InProgress -> onStatusMessage(inProgressMsg)
+                RideStatus.Completed -> onStatusMessage(completedMsg)
+                RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
+            }
         }
-    }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
                 title = { Text(text = stringResource(R.string.ride_status_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -165,9 +169,11 @@ private fun AdaptiveRideStatusTablet(
 
                 RideStatusActionSection(
                     uiState = uiState,
+                    role = role,
                     onAcceptRide = viewModel::acceptRide,
                     onStartRide = viewModel::startRide,
                     onCompleteRide = viewModel::completeRide,
+                    onCancelRide = viewModel::cancelRide,
                 )
 
                 StatusActions(

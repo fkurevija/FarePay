@@ -35,14 +35,33 @@ class FarePayNegotiationRepository @Inject constructor() : NegotiationRepository
     }
 
     override suspend fun matchRide(rideId: String): NegotiationState {
-        Log.d(TAG, "Matching ride: $rideId with a driver")
-        simulateNetworkDelay()
-        val existing = stateFor(rideId).value
-        val base = if (existing.riderId.isEmpty()) existing.copy(riderId = "rider_001") else existing
-        val matched = base.copy(status = "MATCHED", driverId = "driver_001")
-        stateFor(rideId).value = matched
-        return matched
-    }
+            Log.d(TAG, "Matching ride: $rideId with a driver")
+            simulateNetworkDelay()
+            val existing = stateFor(rideId).value
+            val base = if (existing.riderId.isEmpty()) existing.copy(riderId = "rider_001") else existing
+            val matched = base.copy(status = "MATCHED", driverId = "driver_001")
+            stateFor(rideId).value = matched
+            return matched
+        }
+
+        override suspend fun clearNegotiations() {
+            Log.d(TAG, "Clearing all negotiations")
+            _negotiationFlows.keys.toList().forEach { rideId ->
+                stateFor(rideId).value = NegotiationState(
+                rideId = rideId,
+                riderId = "",
+                driverId = "",
+                proposedFare = 0.0,
+                status = "CANCELLED",
+            )
+            }
+            _negotiationFlows.clear()
+        }
+
+        override suspend fun hasNegotiations(): Boolean {
+            Log.d(TAG, "Checking negotiations: ${_negotiationFlows.size}")
+            return _negotiationFlows.isNotEmpty()
+        }
 
     override fun observeNegotiationState(rideId: String): StateFlow<NegotiationState> = stateFor(rideId)
 

@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
@@ -35,6 +36,7 @@ data class RideRequestState(
 
 @HiltViewModel
 class RideRequestViewModel @Inject constructor(
+    private val sessionStateHolder: SessionStateHolder,
     private val createRideRequestUseCase: CreateRideRequestUseCase,
     private val getLocationAutocompleteUseCase: GetLocationAutocompleteUseCase? = null,
 ) : ViewModel() {
@@ -169,9 +171,10 @@ class RideRequestViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+                    sessionStateHolder.beginOperation()
+                    _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-            try {
+                    try {
                 val rideId = UUID.randomUUID().toString()
                 val rideRequest = RideRequest(
                     id = rideId,
@@ -189,14 +192,16 @@ class RideRequestViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to post ride request", e)
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    error = "Failed to post ride request. Please try again.",
-                )
-            }
-        }
-    }
+                            Log.e(TAG, "Failed to post ride request", e)
+                            _uiState.value = _uiState.value.copy(
+                                isLoading = false,
+                                error = "Failed to post ride request. Please try again.",
+                            )
+                        } finally {
+                            sessionStateHolder.endOperation()
+                        }
+                    }
+                }
 
     /** Clears the one-shot navigation trigger after the screen has consumed it. */
     fun clearCreatedRide() {

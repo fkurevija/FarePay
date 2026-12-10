@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.MatchRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.SubmitCounterOfferUseCase
@@ -35,6 +36,7 @@ enum class NegotiationStatus {
 
 @HiltViewModel
 class FareNegotiationViewModel @Inject constructor(
+    private val sessionStateHolder: SessionStateHolder,
     private val acceptFareUseCase: AcceptFareUseCase,
     private val submitCounterOfferUseCase: SubmitCounterOfferUseCase,
     private val matchRideUseCase: MatchRideUseCase,
@@ -66,36 +68,39 @@ class FareNegotiationViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                error = null,
-            )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = true,
+                        error = null,
+                    )
+                    sessionStateHolder.beginOperation()
 
-            try {
-                val agreedFare = parseFare(_uiState.value.proposedFare) ?: 0.0
-                val acceptedRide = acceptFareUseCase(rideId, agreedFare)
-                val matched = matchRideUseCase(rideId)
-                _uiState.value = _uiState.value.copy(
-                    proposedFare = "%.2f".format(Locale.US, acceptedRide.proposedFare),
-                    negotiationStatus = if (matched.status == "MATCHED") {
-                        NegotiationStatus.Matched
-                    } else {
-                        NegotiationStatus.Accepted
-                    },
-                    isLoading = false,
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to accept fare", e)
-                _uiState.value = _uiState.value.copy(
-                    negotiationStatus = NegotiationStatus.Pending,
-                    isLoading = false,
-                    error = "Failed to accept fare. Please try again.",
-                )
+                    try {
+                        val agreedFare = parseFare(_uiState.value.proposedFare) ?: 0.0
+                        val acceptedRide = acceptFareUseCase(rideId, agreedFare)
+                        val matched = matchRideUseCase(rideId)
+                        _uiState.value = _uiState.value.copy(
+                            proposedFare = "%.2f".format(Locale.US, acceptedRide.proposedFare),
+                            negotiationStatus = if (matched.status == "MATCHED") {
+                                NegotiationStatus.Matched
+                            } else {
+                                NegotiationStatus.Accepted
+                            },
+                            isLoading = false,
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to accept fare", e)
+                        _uiState.value = _uiState.value.copy(
+                            negotiationStatus = NegotiationStatus.Pending,
+                            isLoading = false,
+                            error = "Failed to accept fare. Please try again.",
+                        )
+                    } finally {
+                        sessionStateHolder.endOperation()
+                    }
+                }
             }
-        }
-    }
 
     fun updateCounterOffer(counterOffer: String) {
         _uiState.value = _uiState.value.copy(counterOffer = counterOffer, error = null)
@@ -147,31 +152,34 @@ class FareNegotiationViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                error = null,
-            )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = true,
+                        error = null,
+                    )
+                    sessionStateHolder.beginOperation()
 
-            try {
-                val updated = submitCounterOfferUseCase(rideId, counterAmount)
-                _uiState.value = _uiState.value.copy(
-                    proposedFare = "%.2f".format(Locale.US, updated.proposedFare),
-                    negotiationStatus = NegotiationStatus.Pending,
-                    isLoading = false,
-                    counterOffer = "",
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to submit counter offer", e)
-                _uiState.value = _uiState.value.copy(
-                    negotiationStatus = NegotiationStatus.Pending,
-                    isLoading = false,
-                    error = "Failed to submit counter offer. Please try again.",
-                )
+                    try {
+                        val updated = submitCounterOfferUseCase(rideId, counterAmount)
+                        _uiState.value = _uiState.value.copy(
+                            proposedFare = "%.2f".format(Locale.US, updated.proposedFare),
+                            negotiationStatus = NegotiationStatus.Pending,
+                            isLoading = false,
+                            counterOffer = "",
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to submit counter offer", e)
+                        _uiState.value = _uiState.value.copy(
+                            negotiationStatus = NegotiationStatus.Pending,
+                            isLoading = false,
+                            error = "Failed to submit counter offer. Please try again.",
+                        )
+                    } finally {
+                        sessionStateHolder.endOperation()
+                    }
+                }
             }
-        }
-    }
 
     fun resetNegotiation() {
         _uiState.value = NegotiationState()

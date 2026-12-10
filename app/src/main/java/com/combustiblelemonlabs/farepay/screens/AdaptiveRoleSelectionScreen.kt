@@ -23,6 +23,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,31 +35,42 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.ui.utils.isTabletSize
+import com.combustiblelemonlabs.farepay.viewmodel.RoleSelectionViewModel
 
 @Composable
 fun AdaptiveRoleSelectionScreen(
-    onRiderSelected: () -> Unit,
-    onDriverSelected: () -> Unit,
+    onRoleEntered: (SessionRole) -> Unit,
     onTripHistorySelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isTablet = isTabletSize()
+    val viewModel: RoleSelectionViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
 
-    if (isTablet) {
+    LaunchedEffect(Unit) {
+        viewModel.roleEntered.collect { role -> onRoleEntered(role) }
+    }
+
+    if (isTabletSize()) {
         AdaptiveRoleSelectionTablet(
-            onRiderSelected = onRiderSelected,
-            onDriverSelected = onDriverSelected,
+            uiState = uiState,
+            onRoleSelected = viewModel::onRoleSelected,
+            onConfirmSwitch = viewModel::confirmSwitch,
+            onDismissSwitch = viewModel::dismissSwitch,
             onTripHistorySelected = onTripHistorySelected,
             modifier = modifier,
         )
     } else {
         RoleSelectionScreen(
-            onRiderSelected = onRiderSelected,
-            onDriverSelected = onDriverSelected,
+            uiState = uiState,
+            onRoleSelected = viewModel::onRoleSelected,
             onTripHistorySelected = onTripHistorySelected,
+            onConfirmSwitch = viewModel::confirmSwitch,
+            onDismissSwitch = viewModel::dismissSwitch,
             modifier = modifier,
         )
     }
@@ -65,8 +79,10 @@ fun AdaptiveRoleSelectionScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdaptiveRoleSelectionTablet(
-    onRiderSelected: () -> Unit,
-    onDriverSelected: () -> Unit,
+    uiState: RoleSelectionViewModel.UiState,
+    onRoleSelected: (SessionRole) -> Unit,
+    onConfirmSwitch: () -> Unit,
+    onDismissSwitch: () -> Unit,
     onTripHistorySelected: () -> Unit,
     modifier: Modifier,
 ) {
@@ -126,20 +142,22 @@ private fun AdaptiveRoleSelectionTablet(
                 TabletRoleCard(
                     title = stringResource(R.string.role_rider),
                     subtitle = stringResource(R.string.role_rider_subtitle),
-                    onClick = onRiderSelected,
+                    onClick = { onRoleSelected(SessionRole.RIDER) },
                 )
                 TabletRoleCard(
                     title = stringResource(R.string.role_driver),
                     subtitle = stringResource(R.string.role_driver_subtitle),
-                    onClick = onDriverSelected,
+                    onClick = { onRoleSelected(SessionRole.DRIVER) },
                 )
                 TabletRoleCard(
                     title = stringResource(R.string.role_trip_history),
                     subtitle = stringResource(R.string.role_trip_history_subtitle),
                     onClick = onTripHistorySelected,
                 )
+                RoleSwitchMessages(uiState)
             }
         }
+        RoleSwitchDialog(uiState, onConfirmSwitch, onDismissSwitch)
     }
 }
 
@@ -183,8 +201,7 @@ private fun TabletRoleCard(
 fun AdaptiveRoleSelectionPhonePreview() {
     FarePayTheme {
         AdaptiveRoleSelectionScreen(
-            onRiderSelected = {},
-            onDriverSelected = {},
+            onRoleEntered = {},
             onTripHistorySelected = {},
         )
     }
@@ -200,8 +217,7 @@ fun AdaptiveRoleSelectionPhonePreview() {
 fun AdaptiveRoleSelectionTabletPreview() {
     FarePayTheme {
         AdaptiveRoleSelectionScreen(
-            onRiderSelected = {},
-            onDriverSelected = {},
+            onRoleEntered = {},
             onTripHistorySelected = {},
         )
     }

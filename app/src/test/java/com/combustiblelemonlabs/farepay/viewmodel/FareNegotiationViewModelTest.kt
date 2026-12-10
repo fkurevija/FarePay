@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -49,7 +50,11 @@ class FareNegotiationViewModelTest {
                 throw UnsupportedOperationException()
 
             override suspend fun updateRideStatus(rideId: String, status: String) =
-                throw UnsupportedOperationException()
+                            throw UnsupportedOperationException()
+
+                        override suspend fun getRides(): List<RideRequest> = emptyList()
+
+                        override suspend fun clearRides() = Unit
 
             override fun observeRideStatus(rideId: String): StateFlow<com.combustiblelemonlabs.farepay.domain.model.RideStatus> =
                 throw UnsupportedOperationException()
@@ -62,13 +67,18 @@ class FareNegotiationViewModelTest {
                 NegotiationState("1", "rider", "driver", 15.0)
 
             override fun observeNegotiationState(rideId: String): StateFlow<NegotiationState> =
-                MutableStateFlow(NegotiationState("1", "rider", "driver", 15.0))
-        }
+                            MutableStateFlow(NegotiationState("1", "rider", "driver", 15.0))
+
+                        override suspend fun clearNegotiations() = Unit
+
+                        override suspend fun hasNegotiations(): Boolean = false
+                    }
         val viewModel = FareNegotiationViewModel(
-            AcceptFareUseCase(dummyRideRepo),
-            SubmitCounterOfferUseCase(dummyRideRepo),
-            MatchRideUseCase(dummyNegRepo)
-        )
+                    SessionStateHolder(),
+                    AcceptFareUseCase(dummyRideRepo),
+                    SubmitCounterOfferUseCase(dummyRideRepo),
+                    MatchRideUseCase(dummyNegRepo)
+                )
         viewModel.updateRideDetails("ride_1", "A", "B", "10.00")
 
         viewModel.adjustCounterOffer(2.0)
@@ -92,7 +102,11 @@ class FareNegotiationViewModelTest {
                 throw UnsupportedOperationException()
 
             override suspend fun updateRideStatus(rideId: String, status: String) =
-                throw UnsupportedOperationException()
+                            throw UnsupportedOperationException()
+
+                        override suspend fun getRides(): List<RideRequest> = emptyList()
+
+                        override suspend fun clearRides() = Unit
 
             override fun observeRideStatus(rideId: String): StateFlow<com.combustiblelemonlabs.farepay.domain.model.RideStatus> =
                 throw UnsupportedOperationException()
@@ -105,13 +119,18 @@ class FareNegotiationViewModelTest {
                 NegotiationState("1", "rider", "driver", 15.0)
 
             override fun observeNegotiationState(rideId: String): StateFlow<NegotiationState> =
-                MutableStateFlow(NegotiationState("1", "rider", "driver", 15.0))
-        }
+                            MutableStateFlow(NegotiationState("1", "rider", "driver", 15.0))
+
+                        override suspend fun clearNegotiations() = Unit
+
+                        override suspend fun hasNegotiations(): Boolean = false
+                    }
         val viewModel = FareNegotiationViewModel(
-            AcceptFareUseCase(dummyRideRepo),
-            SubmitCounterOfferUseCase(dummyRideRepo),
-            MatchRideUseCase(dummyNegRepo)
-        )
+                    SessionStateHolder(),
+                    AcceptFareUseCase(dummyRideRepo),
+                    SubmitCounterOfferUseCase(dummyRideRepo),
+                    MatchRideUseCase(dummyNegRepo)
+                )
         viewModel.updateRideDetails("ride_1", "A", "B", "20.00")
 
         viewModel.adjustCounterOfferPercent(10)
@@ -125,10 +144,11 @@ class FareNegotiationViewModelTest {
                 fun `acceptFare records the agreed fare and reports matched`() = runBlocking {
                     val rideRepository = FakeRideRepository()
                     val viewModel = FareNegotiationViewModel(
-                        AcceptFareUseCase(rideRepository),
-                        SubmitCounterOfferUseCase(rideRepository),
-                        MatchRideUseCase(FakeNegotiationRepository()),
-                    )
+                                            SessionStateHolder(),
+                                            AcceptFareUseCase(rideRepository),
+                                            SubmitCounterOfferUseCase(rideRepository),
+                                            MatchRideUseCase(FakeNegotiationRepository()),
+                                        )
                     viewModel.updateRideDetails("ride_1", "A", "B", "18.00")
 
                     viewModel.acceptFare()
@@ -145,10 +165,11 @@ class FareNegotiationViewModelTest {
                 fun `submitCounterOffer updates the proposed fare`() = runBlocking {
                     val rideRepository = FakeRideRepository()
                     val viewModel = FareNegotiationViewModel(
-                        AcceptFareUseCase(rideRepository),
-                        SubmitCounterOfferUseCase(rideRepository),
-                        MatchRideUseCase(FakeNegotiationRepository()),
-                    )
+                                            SessionStateHolder(),
+                                            AcceptFareUseCase(rideRepository),
+                                            SubmitCounterOfferUseCase(rideRepository),
+                                            MatchRideUseCase(FakeNegotiationRepository()),
+                                        )
                     viewModel.updateRideDetails("ride_1", "A", "B", "20.00")
                     viewModel.updateCounterOffer("12.00")
 
@@ -222,14 +243,18 @@ class FareNegotiationViewModelTest {
                     )
 
                 override fun observeNegotiationState(rideId: String): StateFlow<NegotiationState> =
-                    MutableStateFlow(
-                        NegotiationState(
-                            rideId = rideId,
-                            riderId = "rider",
-                            driverId = "driver",
-                            proposedFare = 15.0,
-                            status = "MATCHED",
-                        )
-                    )
-            }
+                                    MutableStateFlow(
+                                        NegotiationState(
+                                            rideId = rideId,
+                                            riderId = "rider",
+                                            driverId = "driver",
+                                            proposedFare = 15.0,
+                                            status = "MATCHED",
+                                        )
+                                    )
+
+                                override suspend fun clearNegotiations() = Unit
+
+                                override suspend fun hasNegotiations(): Boolean = false
+                            }
         }

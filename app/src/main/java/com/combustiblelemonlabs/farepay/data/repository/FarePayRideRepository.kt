@@ -53,10 +53,16 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
     }
 
     override suspend fun getRides(): List<RideRequest> {
-        Log.d(TAG, "Fetching all rides")
-        simulateNetworkDelay()
-        return _rides.values.toList()
-    }
+            Log.d(TAG, "Fetching all rides")
+            simulateNetworkDelay()
+            return _rides.values.toList()
+        }
+
+        override suspend fun clearRides() {
+            Log.d(TAG, "Clearing all rides")
+            _rides.clear()
+            _rideStatusFlows.clear()
+        }
 
     override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
         Log.d(TAG, "Accepting fare for ride: $rideId, agreedFare: $agreedFare")
