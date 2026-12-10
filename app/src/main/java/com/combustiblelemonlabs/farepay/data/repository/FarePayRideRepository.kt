@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.data.repository
 import android.util.Log
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,14 +74,18 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
         return updated
     }
 
-    override suspend fun submitCounterOffer(rideId: String, counterOffer: Double): RideRequest {
-        Log.d(TAG, "Submitting counter-offer for ride: $rideId, counterOffer: $counterOffer")
-        simulateNetworkDelay()
-        val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-        val updated = ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer)
-        _rides[rideId] = updated
-        return updated
-    }
+    override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
+            Log.d(TAG, "Submitting counter-offer for ride: $rideId, counterOffer: $counterOffer, by: $byRole")
+            simulateNetworkDelay()
+            val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+            val updated = ride.copy(
+                status = "COUNTER_OFFERED",
+                proposedFare = counterOffer,
+                counterOfferedBy = byRole,
+            )
+            _rides[rideId] = updated
+            return updated
+        }
 
     override suspend fun updateRideStatus(rideId: String, status: String): RideStatus {
         Log.d(TAG, "Updating ride status: $rideId -> $status")

@@ -2,6 +2,7 @@ package com.combustiblelemonlabs.farepay.domain.repository
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -54,10 +55,11 @@ interface RideRepository {
      * Submits a counter-offer during fare negotiation.
      *
      * @param rideId the ID of the ride
-     * @param counterOffer the counter-offer amount
-     * @return the updated [RideRequest]
-     */
-    suspend fun submitCounterOffer(rideId: String, counterOffer: Double): RideRequest
+          * @param counterOffer the counter-offer amount
+          * @param byRole the role submitting the counter-offer
+          * @return the updated [RideRequest]
+          */
+         suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest
 
     /**
      * Updates the status of a ride.

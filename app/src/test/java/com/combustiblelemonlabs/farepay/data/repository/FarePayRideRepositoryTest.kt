@@ -2,6 +2,7 @@ package com.combustiblelemonlabs.farepay.data.repository
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -115,9 +116,9 @@ class RideRepositoryTest {
                 return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
             }
 
-            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double): RideRequest {
+            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
                 val ride = rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-                return ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer)
+                return ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer, counterOfferedBy = byRole)
             }
 
             override suspend fun updateRideStatus(rideId: String, status: String): RideStatus {

@@ -22,9 +22,12 @@ RoleSelection (start destination)
 Notes the diagram compresses:
 
 - `FareNegotiation` has two entry points: the rider after creating a request, and the driver after
-  selecting a ride. Same screen, same actions, no role flag.
+  selecting a ride. Same screen, but actions are gated by the session role: a driver can accept or
+  counter a pending request; a rider sees a waiting state. On a counter-offer, only the side that
+  did not submit it can accept or counter.
 - `RideStatus` has two entry points: rider after a match, driver after accept + match. Same screen,
-  same actions, no role flag.
+  but actions are gated by the session role: the driver starts/completes, while the rider can
+  cancel before start and otherwise sees status only.
 - `RideHistory` is reachable only from `RoleSelection`. It is not reachable from an active ride, and
   `RideStatus` has no way to add a ride to history without completing it.
 - `RideStatus` at `Completed` has no primary "done"/"finish" action; the user stays there until Back.

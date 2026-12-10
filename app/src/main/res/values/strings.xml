@@ -40,7 +40,11 @@
     <string name="fare_negotiation_try_again_button">Try Again</string>
     <string name="fare_negotiation_matched_content_desc">Ride matched</string>
     <string name="fare_negotiation_matched_title">Ride Matched!</string>
-    <string name="fare_negotiation_matched_subtitle">Your ride has been confirmed. Your driver is on the way.</string>
+        <string name="fare_negotiation_matched_subtitle">Your ride has been confirmed. Your driver is on the way.</string>
+        <string name="fare_negotiation_role_rider">You\'re the rider</string>
+        <string name="fare_negotiation_role_driver">You\'re the driver</string>
+        <string name="fare_negotiation_role_needed">Choose a role to continue</string>
+        <string name="fare_negotiation_waiting_title">Waiting for a response</string>
 
     <!-- Ride Status Strings -->
     <string name="ride_status_pickup_content_desc">Pickup location icon</string>

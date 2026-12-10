@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,7 +44,7 @@ class DriverDashboardViewModelTest {
             override suspend fun acceptFare(rideId: String, agreedFare: Double) =
                 throw UnsupportedOperationException()
 
-            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double) =
+            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole) =
                 throw UnsupportedOperationException()
 
             override suspend fun updateRideStatus(rideId: String, status: String) =

@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.viewmodel
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
@@ -182,9 +183,9 @@ class RideStatusViewModelTest {
             return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
         }
 
-        override suspend fun submitCounterOffer(rideId: String, counterOffer: Double): RideRequest {
+        override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
             val ride = rides.getValue(rideId)
-            return ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer)
+            return ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer, counterOfferedBy = byRole)
         }
 
         override suspend fun updateRideStatus(rideId: String, status: String): DomainRideStatus {

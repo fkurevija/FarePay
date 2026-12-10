@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.domain.usecase
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
+import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -75,7 +76,7 @@ class CreateRideRequestUseCaseTest {
                 throw UnsupportedOperationException()
             }
 
-            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double): RideRequest {
+            override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
                 throw UnsupportedOperationException()
             }
 

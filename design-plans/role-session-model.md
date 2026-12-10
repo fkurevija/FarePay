@@ -56,9 +56,11 @@ status only.
 - Add a session-scoped `SessionRole` (enum) and a small session holder with `role` and
   `activeRideId`, injected into the screens/ViewModels that need the role. Session scope, not
   application scope, so it dies with the process and matches the repositories.
-- Do not put the role on the ride. A ride has a rider side and a driver side conceptually; the
-  session decides which side is actionable. If identity is added later, `riderId`/`driverId`
-  fields (already present in `NegotiationState`, empty/default today) become real.
+- Do not put the active session role on the ride. A ride has a rider side and a driver side
+  conceptually; the session decides which side is actionable. If identity is added later,
+  `riderId`/`driverId` fields (already present in `NegotiationState`, empty/default today) become
+  real. `RideRequest.counterOfferedBy` is the narrow exception: it records only which role
+  submitted the latest counter, so the countering side cannot re-act on the same offer.
 - Gate actions on the session role in the screen/ViewModel, not by hiding whole screens, so the
   status layout stays stable across roles.
 - Add explicit clear operations (for example `clearRides()` and `clearNegotiations()`, or a
