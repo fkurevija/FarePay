@@ -2,8 +2,10 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
+import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
@@ -48,8 +50,9 @@ class RideStatusViewModelTest {
                 status = "IN_PROGRESS",
             )
             val historyRepository = FarePayRideHistoryRepository()
+            val negRepo = FakeNegotiationRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(),
+                            SessionStateHolder(repository, negRepo),
                             UpdateRideStatusUseCase(repository),
                             GetRideUseCase(repository),
                             repository,
@@ -81,7 +84,7 @@ class RideStatusViewModelTest {
                 status = "PENDING",
             )
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(),
+                            SessionStateHolder(repository, FakeNegotiationRepository()),
                             UpdateRideStatusUseCase(repository),
                             GetRideUseCase(repository),
                             repository,
@@ -114,8 +117,9 @@ class RideStatusViewModelTest {
                 status = "IN_PROGRESS",
             )
             val historyRepository = FarePayRideHistoryRepository()
+            val negRepo = FakeNegotiationRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(),
+                            SessionStateHolder(repository, negRepo),
                             UpdateRideStatusUseCase(repository),
                             GetRideUseCase(repository),
                             repository,
@@ -144,7 +148,7 @@ class RideStatusViewModelTest {
         try {
             val repository = FakeRideRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(),
+                            SessionStateHolder(repository, FakeNegotiationRepository()),
                             UpdateRideStatusUseCase(repository),
                             GetRideUseCase(repository),
                             repository,
@@ -228,5 +232,30 @@ class RideStatusViewModelTest {
                     )
                 )
             }
+    }
+
+    private class FakeNegotiationRepository : NegotiationRepository {
+        override suspend fun negotiateFare(negotiationState: NegotiationState): NegotiationState =
+            negotiationState
+
+        override suspend fun matchRide(rideId: String): NegotiationState =
+            NegotiationState(
+                rideId = rideId,
+                riderId = "rider",
+                driverId = "driver",
+                proposedFare = 15.0,
+                status = "MATCHED",
+            )
+
+        override fun observeNegotiationState(rideId: String): StateFlow<NegotiationState> =
+            MutableStateFlow(
+                NegotiationState(
+                    rideId = rideId,
+                    riderId = "rider",
+                    driverId = "driver",
+                    proposedFare = 0.0,
+                    status = "PENDING",
+                )
+            )
     }
 }

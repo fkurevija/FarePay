@@ -43,7 +43,8 @@ class RoleSelectionViewModelTest {
     fun `switching role with rides warns and keeps data on cancel`() = runTest {
         val rides = FakeRideRepository()
         rides.rides["ride_1"] = RideRequest("ride_1", "A", "B", 10.0, "PENDING")
-        val holder = SessionStateHolder()
+        val negRepo = FakeNegotiationRepository()
+        val holder = SessionStateHolder(rides, negRepo)
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, rides, FakeNegotiationRepository())
 
@@ -75,7 +76,7 @@ class RoleSelectionViewModelTest {
             driverId = "driver",
             proposedFare = 10.0,
         )
-        val holder = SessionStateHolder()
+        val holder = SessionStateHolder(rides, negotiations)
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, rides, negotiations)
 
@@ -93,7 +94,7 @@ class RoleSelectionViewModelTest {
 
     @Test
     fun `switching role without session data happens immediately`() = runTest {
-        val holder = SessionStateHolder()
+        val holder = SessionStateHolder(FakeRideRepository(), FakeNegotiationRepository())
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, FakeRideRepository(), FakeNegotiationRepository())
 

@@ -39,7 +39,7 @@ class FareNegotiationViewModelTest {
         Dispatchers.setMain(Dispatchers.Default)
         rideRepository = FakeRideRepository()
         negotiationRepository = FakeNegotiationRepository()
-        sessionStateHolder = SessionStateHolder()
+        sessionStateHolder = SessionStateHolder(rideRepository, negotiationRepository)
         viewModel = FareNegotiationViewModel(
             sessionStateHolder,
             AcceptFareUseCase(rideRepository),
