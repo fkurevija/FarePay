@@ -1,5 +1,7 @@
 package com.combustiblelemonlabs.farepay.di
 
+import com.combustiblelemonlabs.farepay.data.remote.DefaultRideRemoteDataSource
+import com.combustiblelemonlabs.farepay.data.remote.RideRemoteDataSource
 import com.combustiblelemonlabs.farepay.data.repository.FarePayNegotiationRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideRepository
@@ -22,6 +24,11 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class FarePayModule {
+
+    @Binds
+    abstract fun bindRideRemoteDataSource(
+        remote: DefaultRideRemoteDataSource,
+    ): RideRemoteDataSource
 
     @Binds
     abstract fun bindRideRepository(rideRepository: FarePayRideRepository): RideRepository

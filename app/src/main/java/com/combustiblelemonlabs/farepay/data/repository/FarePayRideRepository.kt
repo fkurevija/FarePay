@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.data.repository
 
 import android.util.Log
+import com.combustiblelemonlabs.farepay.data.remote.RideRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
@@ -20,7 +21,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * cache of ride requests and their statuses.
  */
 @Singleton
-class FarePayRideRepository @Inject constructor() : RideRepository {
+class FarePayRideRepository @Inject constructor(
+    private val rideRemoteDataSource: RideRemoteDataSource,
+) : RideRepository {
 
     private companion object {
         const val TAG = "FarePayRideRepository"
@@ -42,22 +45,34 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
 
     override suspend fun createRideRequest(rideRequest: RideRequest): RideRequest {
         Log.d(TAG, "Creating ride request: ${rideRequest.id}")
-        simulateNetworkDelay()
-        _rides[rideRequest.id] = rideRequest
-        return rideRequest
+        return try {
+            rideRemoteDataSource.createRideRequest(rideRequest)
+        } catch (e: UnsupportedOperationException) {
+            simulateNetworkDelay()
+            _rides[rideRequest.id] = rideRequest
+            rideRequest
+        }
     }
 
     override suspend fun getRide(rideId: String): RideRequest? {
         Log.d(TAG, "Fetching ride: $rideId")
-        simulateNetworkDelay()
-        return _rides[rideId]
+        return try {
+            rideRemoteDataSource.getRide(rideId)
+        } catch (e: UnsupportedOperationException) {
+            simulateNetworkDelay()
+            _rides[rideId]
+        }
     }
 
     override suspend fun getRides(): List<RideRequest> {
-            Log.d(TAG, "Fetching all rides")
+        Log.d(TAG, "Fetching all rides")
+        return try {
+            rideRemoteDataSource.getRides()
+        } catch (e: UnsupportedOperationException) {
             simulateNetworkDelay()
-            return _rides.values.toList()
+            _rides.values.toList()
         }
+    }
 
         override suspend fun clearRides() {
             Log.d(TAG, "Clearing all rides")
@@ -67,15 +82,22 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
 
     override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
         Log.d(TAG, "Accepting fare for ride: $rideId, agreedFare: $agreedFare")
-        simulateNetworkDelay()
-        val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-        val updated = ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
-        _rides[rideId] = updated
-        return updated
+        return try {
+            rideRemoteDataSource.acceptFare(rideId, agreedFare)
+        } catch (e: UnsupportedOperationException) {
+            simulateNetworkDelay()
+            val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+            val updated = ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
+            _rides[rideId] = updated
+            updated
+        }
     }
 
     override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
-            Log.d(TAG, "Submitting counter-offer for ride: $rideId, counterOffer: $counterOffer, by: $byRole")
+        Log.d(TAG, "Submitting counter-offer for ride: $rideId, counterOffer: $counterOffer, by: $byRole")
+        return try {
+            rideRemoteDataSource.submitCounterOffer(rideId, counterOffer, byRole)
+        } catch (e: UnsupportedOperationException) {
             simulateNetworkDelay()
             val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             val updated = ride.copy(
@@ -84,20 +106,25 @@ class FarePayRideRepository @Inject constructor() : RideRepository {
                 counterOfferedBy = byRole,
             )
             _rides[rideId] = updated
-            return updated
+            updated
         }
+    }
 
     override suspend fun updateRideStatus(rideId: String, status: String): RideStatus {
         Log.d(TAG, "Updating ride status: $rideId -> $status")
-        simulateNetworkDelay()
-        val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
-        val rideStatus = sampleDriver.copy(
-            rideId = rideId,
-            status = status,
-            agreedFare = ride.proposedFare,
-        )
-        statusFlowFor(rideId).value = rideStatus
-        return rideStatus
+        return try {
+            rideRemoteDataSource.updateRideStatus(rideId, status)
+        } catch (e: UnsupportedOperationException) {
+            simulateNetworkDelay()
+            val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+            val rideStatus = sampleDriver.copy(
+                rideId = rideId,
+                status = status,
+                agreedFare = ride.proposedFare,
+            )
+            statusFlowFor(rideId).value = rideStatus
+            rideStatus
+        }
     }
 
     override fun observeRideStatus(rideId: String): StateFlow<RideStatus> = statusFlowFor(rideId)

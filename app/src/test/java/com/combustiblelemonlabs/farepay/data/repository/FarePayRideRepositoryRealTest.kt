@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.data.repository
 
+import com.combustiblelemonlabs.farepay.data.remote.DefaultRideRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test
  */
 class FarePayRideRepositoryRealTest {
 
-    private val repository = FarePayRideRepository()
+    private val repository = FarePayRideRepository(DefaultRideRemoteDataSource())
 
     @Test
     fun createThenGet_returnsTheRide() = runTest {
