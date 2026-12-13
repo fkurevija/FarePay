@@ -1,7 +1,9 @@
 package com.combustiblelemonlabs.farepay.di
 
-import com.combustiblelemonlabs.farepay.data.remote.DefaultRideRemoteDataSource
+import com.combustiblelemonlabs.farepay.data.remote.FirebaseRideRemoteDataSource
+import com.combustiblelemonlabs.farepay.data.remote.FirebaseSessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.data.remote.RideRemoteDataSource
+import com.combustiblelemonlabs.farepay.data.remote.SessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.data.repository.FarePayNegotiationRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideRepository
@@ -27,8 +29,13 @@ abstract class FarePayModule {
 
     @Binds
     abstract fun bindRideRemoteDataSource(
-        remote: DefaultRideRemoteDataSource,
+        remote: FirebaseRideRemoteDataSource,
     ): RideRemoteDataSource
+
+    @Binds
+    abstract fun bindSessionRemoteDataSource(
+        remote: FirebaseSessionRemoteDataSource,
+    ): SessionRemoteDataSource
 
     @Binds
     abstract fun bindRideRepository(rideRepository: FarePayRideRepository): RideRepository

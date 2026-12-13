@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.jetbrains.kotlin.plugin.serialization)
+    alias(libs.plugins.google.services)
     id("com.google.dagger.hilt.android") version "2.61"
 }
 
@@ -75,6 +76,9 @@ dependencies {
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockitoCore)
+    testImplementation(libs.mockitoKotlin)
+    testImplementation(libs.mockitoJunitJupiter)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.junit.vintage.engine)
@@ -89,6 +93,15 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     ksp(libs.google.hilt.compiler)
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
+
+    implementation(platform(libs.firebaseBom))
+    implementation(libs.firebaseDatabase)
+
+    implementation(libs.roomRuntime)
+    implementation(libs.roomKtx)
+    ksp(libs.roomCompiler)
+    implementation(libs.workRuntime)
+    implementation(libs.workRuntimeKtx)
 }
 
 tasks.withType<Test> {

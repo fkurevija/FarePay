@@ -1,27 +1,44 @@
 package com.combustiblelemonlabs.farepay.data
 
+import com.combustiblelemonlabs.farepay.data.remote.DefaultSessionRemoteDataSource
+import com.combustiblelemonlabs.farepay.data.remote.SessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import com.combustiblelemonlabs.farepay.domain.model.User
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
-import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Process-lifetime session state: the active role and whether a ride/fare operation is in flight.
  *
- * This mirrors the in-memory repositories' process scope. It is not a login or an identity store.
+ * The role is synchronized with the remote [SessionRemoteDataSource] so that switching
+ * roles on one device is reflected on other devices. Until a real backend is bound,
+ * [DefaultSessionRemoteDataSource] throws [UnsupportedOperationException] and behavior
+ * falls back to local-only state.
  */
 @Singleton
 class SessionStateHolder @Inject constructor(
     private val rideRepository: RideRepository,
     private val negotiationRepository: NegotiationRepository,
-) {
+    private val sessionRemoteDataSource: SessionRemoteDataSource = DefaultSessionRemoteDataSource(),
+) : CoroutineScope {
+
+    /** Stable device identifier used as the user ID for cross-device session sync. */
+    internal var deviceId: String = java.util.UUID.randomUUID().toString()
+
+    override val coroutineContext = Dispatchers.Default + SupervisorJob()
 
     companion object {
         @Volatile
@@ -30,6 +47,13 @@ class SessionStateHolder @Inject constructor(
 
     init {
         instance = this
+
+        // Subscribe to remote session changes for cross-device role sync.
+        sessionRemoteDataSource.observeSessionChanges(deviceId)
+            .onEach { remoteUser ->
+                _role.value = remoteUser.role
+            }
+            .launchIn(this)
     }
 
     private val _role = MutableStateFlow<SessionRole?>(null)
@@ -57,8 +81,21 @@ class SessionStateHolder @Inject constructor(
         }
     }
 
+    /**
+     * Sets the active role locally and persists it to the remote source so other
+     * devices observe the change. If the remote source is not implemented
+     * ([UnsupportedOperationException]), the role is stored locally only.
+     */
     fun setRole(role: SessionRole) {
         _role.value = role
+        val user = User(id = deviceId, role = role)
+        launch {
+            try {
+                sessionRemoteDataSource.setSession(user)
+            } catch (e: UnsupportedOperationException) {
+                // Remote not implemented; local-only state is the fallback.
+            }
+        }
     }
 
     fun clear() {
@@ -70,8 +107,8 @@ class SessionStateHolder @Inject constructor(
 
     /** Clears all rides and negotiations (completed history is preserved). */
     suspend fun clearAll() {
-        rideRepository?.clearRides()
-        negotiationRepository?.clearNegotiations()
+        rideRepository.clearRides()
+        negotiationRepository.clearNegotiations()
         clear()
     }
 }

@@ -3,6 +3,7 @@ package com.combustiblelemonlabs.farepay.data.remote
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
@@ -30,6 +31,12 @@ interface RideRemoteDataSource {
     ): RideRequest
 
     suspend fun updateRideStatus(rideId: String, status: String): RideStatus
+
+    /**
+     * Observes ride changes from the remote source. Emits a [RideRequest] whenever a ride
+     * is created, updated, or deleted in the backend, enabling cross-device sync.
+     */
+    fun observeRideChanges(): Flow<RideRequest>
 }
 
 /**
@@ -62,4 +69,6 @@ class DefaultRideRemoteDataSource @Inject constructor() : RideRemoteDataSource {
 
     override suspend fun updateRideStatus(rideId: String, status: String): RideStatus =
         throw UnsupportedOperationException("Remote ride source not yet implemented")
+
+    override fun observeRideChanges(): Flow<RideRequest> = kotlinx.coroutines.flow.emptyFlow()
 }

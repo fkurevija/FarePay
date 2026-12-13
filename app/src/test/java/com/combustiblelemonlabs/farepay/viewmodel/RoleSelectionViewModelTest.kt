@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.data.remote.DefaultSessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -44,7 +45,7 @@ class RoleSelectionViewModelTest {
         val rides = FakeRideRepository()
         rides.rides["ride_1"] = RideRequest("ride_1", "A", "B", 10.0, "PENDING")
         val negRepo = FakeNegotiationRepository()
-        val holder = SessionStateHolder(rides, negRepo)
+        val holder = SessionStateHolder(rides, negRepo, DefaultSessionRemoteDataSource())
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, rides, FakeNegotiationRepository())
 
@@ -76,7 +77,7 @@ class RoleSelectionViewModelTest {
             driverId = "driver",
             proposedFare = 10.0,
         )
-        val holder = SessionStateHolder(rides, negotiations)
+        val holder = SessionStateHolder(rides, negotiations, DefaultSessionRemoteDataSource())
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, rides, negotiations)
 
@@ -94,7 +95,7 @@ class RoleSelectionViewModelTest {
 
     @Test
     fun `switching role without session data happens immediately`() = runTest {
-        val holder = SessionStateHolder(FakeRideRepository(), FakeNegotiationRepository())
+        val holder = SessionStateHolder(FakeRideRepository(), FakeNegotiationRepository(), DefaultSessionRemoteDataSource())
         holder.setRole(SessionRole.RIDER)
         val viewModel = createViewModel(holder, FakeRideRepository(), FakeNegotiationRepository())
 

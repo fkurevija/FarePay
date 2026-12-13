@@ -1,7 +1,9 @@
 package com.combustiblelemonlabs.farepay.data.repository
 
+import com.combustiblelemonlabs.farepay.data.local.RoomRideDao
 import com.combustiblelemonlabs.farepay.data.remote.DefaultRideRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,7 +18,10 @@ import org.junit.jupiter.api.Test
  */
 class FarePayRideRepositoryRealTest {
 
-    private val repository = FarePayRideRepository(DefaultRideRemoteDataSource())
+    private val repository = FarePayRideRepository(
+        DefaultRideRemoteDataSource(),
+        stubRideDao(),
+    )
 
     @Test
     fun createThenGet_returnsTheRide() = runTest {
@@ -76,4 +81,11 @@ class FarePayRideRepositoryRealTest {
         assertEquals(4.8f, driver.driverRating, 0.001f)
         assertEquals("Toyota Camry · ABC-1234", driver.vehicleInfo)
     }
+}
+
+private fun stubRideDao(): RoomRideDao = object : RoomRideDao {
+    override suspend fun upsertRide(ride: com.combustiblelemonlabs.farepay.data.local.RideEntity) {}
+    override suspend fun getRide(rideId: String): com.combustiblelemonlabs.farepay.data.local.RideEntity? = null
+    override fun getAllRides(): Flow<List<com.combustiblelemonlabs.farepay.data.local.RideEntity>> = kotlinx.coroutines.flow.emptyFlow()
+    override suspend fun deleteAllRides() {}
 }
