@@ -2,19 +2,18 @@ package com.combustiblelemonlabs.farepay
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertTrue
+import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.combustiblelemonlabs.farepay.data.SessionStateHolder
-import com.combustiblelemonlabs.farepay.domain.model.SessionRole
-import kotlinx.coroutines.runBlocking
 
 /**
  * Cross-device E2E instrumented tests for the FarePay ride sync feature.
@@ -68,7 +67,7 @@ class CrossDeviceInstrumentedTest {
         waitForText("Waiting for a driver to respond")
 
         // Verify ride was posted (local confirmation)
-        assertTrue(composeRule.onNodeWithText("Waiting for a driver to respond").isDisplayed)
+        composeRule.onNodeWithText("Waiting for a driver to respond").assertIsDisplayed()
 
         // NOTE: Cross-device verification requires device B to observe the ride
         // via Firebase Realtime Database listener. This would be verified by running
