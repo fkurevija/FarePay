@@ -3,8 +3,10 @@ package com.combustiblelemonlabs.farepay.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,11 +34,13 @@ data class DriverDashboardState(
     val error: String? = null,
     val sortOption: RideSortOption = RideSortOption.NEWEST,
     val filterOption: RideFilterOption = RideFilterOption.ALL,
+    val marketRates: Map<String, MarketRateSummary> = emptyMap(),
 )
 
 @HiltViewModel
 class DriverDashboardViewModel @Inject constructor(
     private val rideRepository: RideRepository,
+    private val getMarketRateUseCase: GetMarketRateUseCase,
 ) : ViewModel() {
 
     private companion object {
@@ -58,6 +62,7 @@ class DriverDashboardViewModel @Inject constructor(
             try {
                 allRides = rideRepository.getRides()
                 updateFilteredAndSortedRides()
+                computeMarketRates()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -67,6 +72,25 @@ class DriverDashboardViewModel @Inject constructor(
                     error = "Failed to load rides. Please try again.",
                 )
             }
+        }
+    }
+
+    private suspend fun computeMarketRates() {
+        try {
+            val marketMap = mutableMapOf<String, MarketRateSummary>()
+            for (ride in allRides) {
+                val summary = getMarketRateUseCase(
+                    pickup = ride.pickup,
+                    dropoff = ride.dropoff,
+                    proposedFare = ride.proposedFare,
+                )
+                marketMap[ride.id] = summary
+            }
+            _uiState.value = _uiState.value.copy(marketRates = marketMap)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to compute market rates for dashboard rides", e)
         }
     }
 

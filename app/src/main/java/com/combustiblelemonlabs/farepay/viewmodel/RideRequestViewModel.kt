@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -32,12 +35,16 @@ data class RideRequestState(
     val dropoffSuggestions: List<String> = emptyList(),
     val isSearchingPickup: Boolean = false,
     val isSearchingDropoff: Boolean = false,
+    val marketRateSummary: MarketRateSummary? = null,
+    val isCheckingMarketRate: Boolean = false,
+    val showMarketRateDialog: Boolean = false,
 )
 
 @HiltViewModel
 class RideRequestViewModel @Inject constructor(
     private val sessionStateHolder: SessionStateHolder,
     private val createRideRequestUseCase: CreateRideRequestUseCase,
+    private val getMarketRateUseCase: GetMarketRateUseCase,
     private val getLocationAutocompleteUseCase: GetLocationAutocompleteUseCase? = null,
 ) : ViewModel() {
 
@@ -149,6 +156,47 @@ class RideRequestViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(proposedFare = proposedFare, error = null)
     }
 
+    fun checkMarketRate() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isCheckingMarketRate = true, error = null)
+            try {
+                val fareDouble = _uiState.value.proposedFare.trim().toDoubleOrNull()
+                val summary = getMarketRateUseCase(
+                    pickup = _uiState.value.pickup.trim(),
+                    dropoff = _uiState.value.dropoff.trim(),
+                    proposedFare = fareDouble,
+                )
+                _uiState.value = _uiState.value.copy(
+                    isCheckingMarketRate = false,
+                    marketRateSummary = summary,
+                    showMarketRateDialog = true,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to compute market rate", e)
+                _uiState.value = _uiState.value.copy(
+                    isCheckingMarketRate = false,
+                    error = "Failed to fetch market rates. Please try again.",
+                )
+            }
+        }
+    }
+
+    fun dismissMarketRateDialog() {
+        _uiState.value = _uiState.value.copy(showMarketRateDialog = false)
+    }
+
+    fun applyMarketRateFare() {
+        val summary = _uiState.value.marketRateSummary ?: return
+        val formattedFare = "%.2f".format(Locale.US, summary.averageFare)
+        _uiState.value = _uiState.value.copy(
+            proposedFare = formattedFare,
+            showMarketRateDialog = false,
+            error = null,
+        )
+    }
+
     fun postRideRequest() {
         if (_uiState.value.isLoading) return
         val pickup = _uiState.value.pickup.trim()
@@ -171,10 +219,10 @@ class RideRequestViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-                    sessionStateHolder.beginOperation()
-                    _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            sessionStateHolder.beginOperation()
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-                    try {
+            try {
                 val rideId = UUID.randomUUID().toString()
                 val rideRequest = RideRequest(
                     id = rideId,
@@ -192,16 +240,16 @@ class RideRequestViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                            Log.e(TAG, "Failed to post ride request", e)
-                            _uiState.value = _uiState.value.copy(
-                                isLoading = false,
-                                error = "Failed to post ride request. Please try again.",
-                            )
-                        } finally {
-                            sessionStateHolder.endOperation()
-                        }
-                    }
-                }
+                Log.e(TAG, "Failed to post ride request", e)
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "Failed to post ride request. Please try again.",
+                )
+            } finally {
+                sessionStateHolder.endOperation()
+            }
+        }
+    }
 
     /** Clears the one-shot navigation trigger after the screen has consumed it. */
     fun clearCreatedRide() {

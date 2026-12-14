@@ -35,17 +35,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
-import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.FareNegotiationViewModel
 import com.combustiblelemonlabs.farepay.viewmodel.NegotiationState
@@ -57,10 +57,10 @@ fun FareNegotiationScreen(
     fareNegotiationRoute: FareNegotiationRoute,
     modifier: Modifier = Modifier,
     onMatched: (String) -> Unit = {},
-        onStatusMessage: (String) -> Unit = {},
-        showTopBar: Boolean = true,
+    onStatusMessage: (String) -> Unit = {},
+    showTopBar: Boolean = true,
     onNavigateBack: () -> Unit = {},
-    ) {
+) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
 
@@ -92,17 +92,17 @@ fun FareNegotiationScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-                    if (showTopBar) {
-                        TopAppBar(
-                            title = {
-                                Text(text = stringResource(R.string.fare_negotiation_title))
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ),
-                        )
-                    }
-                },
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Text(text = stringResource(R.string.fare_negotiation_title))
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+            }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -185,75 +185,78 @@ fun FareNegotiationContent(
             }
         }
 
-                Text(
-                    text = stringResource(
-                        when (uiState.role) {
-                            SessionRole.DRIVER -> R.string.fare_negotiation_role_driver
-                            SessionRole.RIDER -> R.string.fare_negotiation_role_rider
-                            else -> R.string.fare_negotiation_role_needed
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+        if (uiState.marketRateSummary != null) {
+            MarketRateSummaryBadge(summary = uiState.marketRateSummary)
+        }
 
-                if (uiState.canNegotiate) {
-                    TextField(
-                        value = uiState.counterOffer,
-                        onValueChange = onCounterOfferChange,
-                        label = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_label)) },
-                        placeholder = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_placeholder)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.AttachMoney,
-                                contentDescription = null,
-                            )
-                        },
-                        singleLine = true,
-                                            )
-
-                                        Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOffer(1.0) },
-                        label = { Text("+$1") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOffer(2.0) },
-                        label = { Text("+$2") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOffer(5.0) },
-                        label = { Text("+$5") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOffer(-1.0) },
-                        label = { Text("-$1") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOffer(-2.0) },
-                        label = { Text("-$2") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOfferPercent(10) },
-                        label = { Text("+10%") },
-                    )
-                    SuggestionChip(
-                        onClick = { onAdjustCounterOfferPercent(-10) },
-                        label = { Text("-10%") },
-                    )
+        Text(
+            text = stringResource(
+                when (uiState.role) {
+                    SessionRole.DRIVER -> R.string.fare_negotiation_role_driver
+                    SessionRole.RIDER -> R.string.fare_negotiation_role_rider
+                    else -> R.string.fare_negotiation_role_needed
                 }
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
 
-                                                }
+        if (uiState.canNegotiate) {
+            TextField(
+                value = uiState.counterOffer,
+                onValueChange = onCounterOfferChange,
+                label = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_label)) },
+                placeholder = { Text(text = stringResource(R.string.fare_negotiation_counter_offer_placeholder)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.AttachMoney,
+                        contentDescription = null,
+                    )
+                },
+                singleLine = true,
+            )
 
-                                                if (uiState.error != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SuggestionChip(
+                    onClick = { onAdjustCounterOffer(1.0) },
+                    label = { Text("+$1") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOffer(2.0) },
+                    label = { Text("+$2") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOffer(5.0) },
+                    label = { Text("+$5") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOffer(-1.0) },
+                    label = { Text("-$1") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOffer(-2.0) },
+                    label = { Text("-$2") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOfferPercent(10) },
+                    label = { Text("+10%") },
+                )
+                SuggestionChip(
+                    onClick = { onAdjustCounterOfferPercent(-10) },
+                    label = { Text("-10%") },
+                )
+            }
+        }
+
+        if (uiState.error != null) {
             Text(
                 text = uiState.error,
                 style = MaterialTheme.typography.bodyMedium,
@@ -264,43 +267,43 @@ fun FareNegotiationContent(
 
         when (uiState.negotiationStatus) {
             NegotiationStatus.Pending -> {
-                            if (uiState.canNegotiate) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Button(
-                                        onClick = onAcceptFare,
-                                        enabled = !uiState.isLoading,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(text = stringResource(R.string.fare_negotiation_accept_button))
-                                    }
-
-                                    Button(
-                                        onClick = onSubmitCounterOffer,
-                                        enabled = uiState.counterOffer.isNotBlank() && !uiState.isLoading,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(text = stringResource(R.string.fare_negotiation_counter_offer_button))
-                                    }
-
-                                    if (uiState.isLoading) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 4.dp,
-                                        )
-                                    }
-                                }
-                            } else {
-                                NegotiationWaitingPanel(
-                                    title = stringResource(R.string.fare_negotiation_waiting_title),
-                                    message = uiState.actionMessage
-                                        ?: "This ride is not available for negotiation.",
-                                )
-                            }
+                if (uiState.canNegotiate) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Button(
+                            onClick = onAcceptFare,
+                            enabled = !uiState.isLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = stringResource(R.string.fare_negotiation_accept_button))
                         }
+
+                        Button(
+                            onClick = onSubmitCounterOffer,
+                            enabled = uiState.counterOffer.isNotBlank() && !uiState.isLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = stringResource(R.string.fare_negotiation_counter_offer_button))
+                        }
+
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 4.dp,
+                            )
+                        }
+                    }
+                } else {
+                    NegotiationWaitingPanel(
+                        title = stringResource(R.string.fare_negotiation_waiting_title),
+                        message = uiState.actionMessage
+                            ?: "This ride is not available for negotiation.",
+                    )
+                }
+            }
 
             NegotiationStatus.Accepted -> {
                 Column(
@@ -431,14 +434,14 @@ fun FareNegotiationPendingPreview() {
     FarePayTheme {
         FareNegotiationContent(
             uiState = NegotiationState(
-                            rideId = "ride_1",
-                            pickup = "123 Main St",
-                            dropoff = "456 Oak Ave",
-                            proposedFare = "15.00",
-                            role = SessionRole.DRIVER,
-                            rideStatus = "PENDING",
-                            canNegotiate = true,
-                        ),
+                rideId = "ride_1",
+                pickup = "123 Main St",
+                dropoff = "456 Oak Ave",
+                proposedFare = "15.00",
+                role = SessionRole.DRIVER,
+                rideStatus = "PENDING",
+                canNegotiate = true,
+            ),
             onCounterOfferChange = {},
             onAdjustCounterOffer = {},
             onAdjustCounterOfferPercent = {},

@@ -103,6 +103,9 @@ private fun AdaptiveRideRequestTablet(
                 onSelectPickupSuggestion = viewModel::selectPickupSuggestion,
                 onSelectDropoffSuggestion = viewModel::selectDropoffSuggestion,
                 onProposedFareChange = viewModel::updateProposedFare,
+                onCheckMarketRate = viewModel::checkMarketRate,
+                onDismissMarketRateDialog = viewModel::dismissMarketRateDialog,
+                onApplyMarketRateFare = viewModel::applyMarketRateFare,
                 onPostRideRequest = viewModel::postRideRequest,
                 modifier = Modifier
                     .weight(1f)

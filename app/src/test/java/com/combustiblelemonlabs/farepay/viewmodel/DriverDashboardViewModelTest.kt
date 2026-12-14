@@ -2,9 +2,12 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,6 +47,9 @@ class DriverDashboardViewModelTest {
             override suspend fun acceptFare(rideId: String, agreedFare: Double) =
                 throw UnsupportedOperationException()
 
+            override suspend fun updatePendingRideFare(rideId: String, newFare: Double) =
+                throw UnsupportedOperationException()
+
             override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole) =
                 throw UnsupportedOperationException()
 
@@ -54,7 +60,14 @@ class DriverDashboardViewModelTest {
                 throw UnsupportedOperationException()
         }
 
-        val viewModel = DriverDashboardViewModel(dummyRepo)
+        val dummyHistoryRepo = object : RideHistoryRepository {
+            override fun addCompletedRide(ride: com.combustiblelemonlabs.farepay.domain.model.RideHistory) {}
+            override fun getCompletedRides() = emptyList<com.combustiblelemonlabs.farepay.domain.model.RideHistory>()
+            override fun observeCompletedRides(): StateFlow<List<com.combustiblelemonlabs.farepay.domain.model.RideHistory>> = MutableStateFlow(emptyList())
+        }
+        val getMarketRateUseCase = GetMarketRateUseCase(dummyHistoryRepo, dummyRepo)
+
+        val viewModel = DriverDashboardViewModel(dummyRepo, getMarketRateUseCase)
 
         viewModel.setSortOption(RideSortOption.HIGHEST_FARE)
         assertEquals(25.0, viewModel.uiState.value.rides[0].proposedFare)

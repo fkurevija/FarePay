@@ -7,7 +7,9 @@ import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetRideUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.UpdatePendingRideFareUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.UpdateRideStatusUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,12 +32,12 @@ import com.combustiblelemonlabs.farepay.domain.model.RideStatus as DomainRideSta
 class RideStatusViewModelTest {
 
     @BeforeEach
-    fun setMainDispatcher() {
+    fun setUp() {
         Dispatchers.setMain(Dispatchers.Default)
     }
 
     @AfterEach
-    fun clearMainDispatcher() {
+    fun tearDown() {
         Dispatchers.resetMain()
     }
 
@@ -52,12 +54,14 @@ class RideStatusViewModelTest {
             val historyRepository = FarePayRideHistoryRepository()
             val negRepo = FakeNegotiationRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(repository, negRepo),
-                            UpdateRideStatusUseCase(repository),
-                            GetRideUseCase(repository),
-                            repository,
-                            historyRepository,
-                        )
+                SessionStateHolder(repository, negRepo),
+                UpdateRideStatusUseCase(repository),
+                GetRideUseCase(repository),
+                UpdatePendingRideFareUseCase(repository),
+                GetMarketRateUseCase(historyRepository, repository),
+                repository,
+                historyRepository,
+            )
 
             viewModel.initializeRide("ride_1", "old pickup", "old dropoff", "0.00")
             delay(300.milliseconds)
@@ -83,13 +87,16 @@ class RideStatusViewModelTest {
                 proposedFare = 12.0,
                 status = "PENDING",
             )
+            val historyRepo = FarePayRideHistoryRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(repository, FakeNegotiationRepository()),
-                            UpdateRideStatusUseCase(repository),
-                            GetRideUseCase(repository),
-                            repository,
-                            FarePayRideHistoryRepository(),
-                        )
+                SessionStateHolder(repository, FakeNegotiationRepository()),
+                UpdateRideStatusUseCase(repository),
+                GetRideUseCase(repository),
+                UpdatePendingRideFareUseCase(repository),
+                GetMarketRateUseCase(historyRepo, repository),
+                repository,
+                historyRepo,
+            )
 
             viewModel.initializeRide("ride_2", "A", "B", "12.00")
             delay(300.milliseconds)
@@ -119,12 +126,14 @@ class RideStatusViewModelTest {
             val historyRepository = FarePayRideHistoryRepository()
             val negRepo = FakeNegotiationRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(repository, negRepo),
-                            UpdateRideStatusUseCase(repository),
-                            GetRideUseCase(repository),
-                            repository,
-                            historyRepository,
-                        )
+                SessionStateHolder(repository, negRepo),
+                UpdateRideStatusUseCase(repository),
+                GetRideUseCase(repository),
+                UpdatePendingRideFareUseCase(repository),
+                GetMarketRateUseCase(historyRepository, repository),
+                repository,
+                historyRepository,
+            )
 
             viewModel.initializeRide("ride_3", "123 Main St", "456 Oak Ave", "22.00")
             delay(300.milliseconds)
@@ -147,13 +156,16 @@ class RideStatusViewModelTest {
     fun `initializeRide keeps requested when ride is missing`() = runBlocking {
         try {
             val repository = FakeRideRepository()
+            val historyRepo = FarePayRideHistoryRepository()
             val viewModel = RideStatusViewModel(
-                            SessionStateHolder(repository, FakeNegotiationRepository()),
-                            UpdateRideStatusUseCase(repository),
-                            GetRideUseCase(repository),
-                            repository,
-                            FarePayRideHistoryRepository(),
-                        )
+                SessionStateHolder(repository, FakeNegotiationRepository()),
+                UpdateRideStatusUseCase(repository),
+                GetRideUseCase(repository),
+                UpdatePendingRideFareUseCase(repository),
+                GetMarketRateUseCase(historyRepo, repository),
+                repository,
+                historyRepo,
+            )
 
             viewModel.initializeRide("missing", "A", "B", "10.00")
             delay(300.milliseconds)
@@ -185,6 +197,13 @@ class RideStatusViewModelTest {
         override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
             val ride = rides.getValue(rideId)
             return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
+        }
+
+        override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+            val ride = rides.getValue(rideId)
+            val updated = ride.copy(proposedFare = newFare)
+            rides[rideId] = updated
+            return updated
         }
 
         override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {

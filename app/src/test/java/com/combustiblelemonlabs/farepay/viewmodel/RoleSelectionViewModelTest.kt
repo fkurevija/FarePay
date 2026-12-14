@@ -136,6 +136,8 @@ class RoleSelectionViewModelTest {
 
         override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest = TODO()
 
+        override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest = TODO()
+
         override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest = TODO()
 
         override suspend fun updateRideStatus(rideId: String, status: String): RideStatus = TODO()

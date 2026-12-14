@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import com.combustiblelemonlabs.farepay.data.local.AppDatabase
 import com.combustiblelemonlabs.farepay.data.local.RideEntity
 import com.combustiblelemonlabs.farepay.data.local.RoomRideDao
 import com.combustiblelemonlabs.farepay.data.local.toDomain
@@ -19,10 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
@@ -170,6 +167,35 @@ class FarePayRideRepository @Inject constructor(
             rideDao.upsertRide(updated.toEntity())
             _rides[rideId] = updated
             // Schedule sync worker to retry on reconnect.
+            scheduleSyncWorker()
+            updated
+        }
+    }
+
+    override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+        Log.d(TAG, "Updating pending ride fare: $rideId, newFare: $newFare")
+        val existingRide = _rides[rideId]
+        if (existingRide != null && !existingRide.status.equals("PENDING", ignoreCase = true)) {
+            throw IllegalStateException("Cannot edit fare for ride with status: ${existingRide.status}")
+        }
+        return try {
+            val updated = rideRemoteDataSource.updatePendingRideFare(rideId, newFare)
+            rideDao.upsertRide(updated.toEntity())
+            _rides[rideId] = updated
+            updated
+        } catch (e: UnsupportedOperationException) {
+            simulateNetworkDelay()
+            val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+            if (!ride.status.equals("PENDING", ignoreCase = true)) {
+                throw IllegalStateException("Cannot edit fare for ride with status: ${ride.status}")
+            }
+            val updated = ride.copy(
+                proposedFare = newFare,
+                version = ride.version + 1,
+                updatedAt = java.time.Instant.now(),
+            )
+            rideDao.upsertRide(updated.toEntity())
+            _rides[rideId] = updated
             scheduleSyncWorker()
             updated
         }

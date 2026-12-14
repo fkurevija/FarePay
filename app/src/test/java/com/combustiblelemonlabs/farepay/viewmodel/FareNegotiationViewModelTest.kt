@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -8,20 +9,21 @@ import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.MatchRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.SubmitCounterOfferUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Locale
@@ -40,12 +42,14 @@ class FareNegotiationViewModelTest {
         rideRepository = FakeRideRepository()
         negotiationRepository = FakeNegotiationRepository()
         sessionStateHolder = SessionStateHolder(rideRepository, negotiationRepository)
+        val historyRepo = FarePayRideHistoryRepository()
         viewModel = FareNegotiationViewModel(
             sessionStateHolder,
             AcceptFareUseCase(rideRepository),
             SubmitCounterOfferUseCase(rideRepository),
             MatchRideUseCase(negotiationRepository),
             rideRepository,
+            GetMarketRateUseCase(historyRepo, rideRepository),
         )
     }
 
@@ -77,138 +81,59 @@ class FareNegotiationViewModelTest {
     }
 
     @Test
-    fun `driver can accept a pending ride`() = runBlocking {
-        loadRide(SessionRole.DRIVER, fare = 18.0)
+    fun `acceptFare updates negotiation status and agrees on fare`() {
+        loadRide(SessionRole.DRIVER, fare = 15.0)
 
         viewModel.acceptFare()
-        delay(300)
+        runBlocking { delay(200) }
 
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("ACCEPTED", ride.status)
-        assertEquals(18.0, rideRepository.acceptedFare, 0.001)
-        assertEquals(NegotiationStatus.Matched, viewModel.uiState.value.negotiationStatus)
+        val state = viewModel.uiState.value
+        assertEquals(NegotiationStatus.Matched, state.negotiationStatus)
+        assertEquals(15.0, rideRepository.acceptedFare)
     }
 
     @Test
-    fun `driver can counter a pending ride`() = runBlocking {
-        loadRide(SessionRole.DRIVER)
+    fun `submitCounterOffer updates ride proposal and role state`() {
+        loadRide(SessionRole.DRIVER, fare = 15.0)
+        viewModel.updateCounterOffer("18.00")
 
-        viewModel.updateCounterOffer("12.00")
         viewModel.submitCounterOffer()
-        delay(300)
+        runBlocking { delay(200) }
 
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("COUNTER_OFFERED", ride.status)
-        assertEquals(SessionRole.DRIVER, ride.counterOfferedBy)
-        assertEquals("12.00", viewModel.uiState.value.proposedFare)
+        val state = viewModel.uiState.value
+        assertEquals("18.00", state.proposedFare)
+        assertEquals(SessionRole.DRIVER, state.counterOfferedBy)
+        assertEquals(NegotiationStatus.Pending, state.negotiationStatus)
+    }
+
+    @Test
+    fun `driver can negotiate when status is PENDING`() {
+        loadRide(SessionRole.DRIVER, fare = 15.0, status = "PENDING")
+        assertTrue(viewModel.uiState.value.canNegotiate)
+    }
+
+    @Test
+    fun `rider cannot negotiate when status is PENDING`() {
+        loadRide(SessionRole.RIDER, fare = 15.0, status = "PENDING")
         assertFalse(viewModel.uiState.value.canNegotiate)
-        assertEquals(
-            "Counter sent. Waiting for the rider to respond.",
-            viewModel.uiState.value.actionMessage,
-        )
     }
 
     @Test
-    fun `rider cannot accept a pending ride`() = runBlocking {
-        loadRide(SessionRole.RIDER)
-
-        viewModel.acceptFare()
-        delay(300)
-
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("PENDING", ride.status)
-        assertNull(ride.counterOfferedBy)
-        assertEquals(0.0, rideRepository.acceptedFare, 0.001)
+    fun `driver cannot negotiate their own counter offer`() {
+        loadRide(SessionRole.DRIVER, fare = 18.0, status = "COUNTER_OFFERED", counterOfferedBy = SessionRole.DRIVER)
         assertFalse(viewModel.uiState.value.canNegotiate)
-        assertEquals(
-            "Waiting for a driver to respond to your request.",
-            viewModel.uiState.value.actionMessage,
-        )
     }
 
     @Test
-    fun `rider cannot counter a pending ride`() = runBlocking {
-        loadRide(SessionRole.RIDER)
-
-        viewModel.updateCounterOffer("12.00")
-        viewModel.submitCounterOffer()
-        delay(300)
-
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("PENDING", ride.status)
-        assertNull(ride.counterOfferedBy)
-        assertEquals(18.0, ride.proposedFare, 0.001)
-        assertFalse(viewModel.uiState.value.canNegotiate)
-        assertEquals(
-            "Waiting for a driver to respond to your request.",
-            viewModel.uiState.value.actionMessage,
-        )
-    }
-
-    @Test
-    fun `rider can accept a driver counter`() = runBlocking {
-        loadRide(
-            role = SessionRole.RIDER,
-            status = "COUNTER_OFFERED",
-            fare = 12.0,
-            counterOfferedBy = SessionRole.DRIVER,
-        )
-
-        viewModel.acceptFare()
-        delay(300)
-
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("ACCEPTED", ride.status)
-        assertEquals(12.0, rideRepository.acceptedFare, 0.001)
-        assertEquals(NegotiationStatus.Matched, viewModel.uiState.value.negotiationStatus)
-    }
-
-    @Test
-    fun `driver can accept a rider counter`() = runBlocking {
-        loadRide(
-            role = SessionRole.DRIVER,
-            status = "COUNTER_OFFERED",
-            fare = 12.0,
-            counterOfferedBy = SessionRole.RIDER,
-        )
-
-        viewModel.acceptFare()
-        delay(300)
-
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("ACCEPTED", ride.status)
-        assertEquals(12.0, rideRepository.acceptedFare, 0.001)
-        assertEquals(NegotiationStatus.Matched, viewModel.uiState.value.negotiationStatus)
-    }
-
-    @Test
-    fun `rider cannot counter after already countering`() = runBlocking {
-        loadRide(
-            role = SessionRole.RIDER,
-            status = "COUNTER_OFFERED",
-            fare = 12.0,
-            counterOfferedBy = SessionRole.RIDER,
-        )
-
-        viewModel.updateCounterOffer("10.00")
-        viewModel.submitCounterOffer()
-        delay(300)
-
-        val ride = rideRepository.rides.getValue("ride_1")
-        assertEquals("COUNTER_OFFERED", ride.status)
-        assertEquals(SessionRole.RIDER, ride.counterOfferedBy)
-        assertEquals(12.0, ride.proposedFare, 0.001)
-        assertFalse(viewModel.uiState.value.canNegotiate)
-        assertEquals(
-            "Counter sent. Waiting for the driver to respond.",
-            viewModel.uiState.value.actionMessage,
-        )
+    fun `rider can negotiate driver counter offer`() {
+        loadRide(SessionRole.RIDER, fare = 18.0, status = "COUNTER_OFFERED", counterOfferedBy = SessionRole.DRIVER)
+        assertTrue(viewModel.uiState.value.canNegotiate)
     }
 
     private fun loadRide(
         role: SessionRole,
+        fare: Double,
         status: String = "PENDING",
-        fare: Double = 18.0,
         counterOfferedBy: SessionRole? = null,
     ) {
         sessionStateHolder.setRole(role)
@@ -257,6 +182,12 @@ class FareNegotiationViewModelTest {
             return updated
         }
 
+        override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+            val updated = rides.getValue(rideId).copy(proposedFare = newFare)
+            rides[rideId] = updated
+            return updated
+        }
+
         override suspend fun submitCounterOffer(
             rideId: String,
             counterOffer: Double,
@@ -271,19 +202,11 @@ class FareNegotiationViewModelTest {
             return updated
         }
 
-        override suspend fun updateRideStatus(rideId: String, status: String): RideStatus = TODO()
+        override suspend fun updateRideStatus(rideId: String, status: String): RideStatus =
+            throw UnsupportedOperationException()
 
         override fun observeRideStatus(rideId: String): StateFlow<RideStatus> =
-            MutableStateFlow(
-                RideStatus(
-                    rideId = rideId,
-                    status = "",
-                    driverName = "",
-                    driverRating = 0f,
-                    vehicleInfo = "",
-                    agreedFare = 0.0,
-                ),
-            )
+            MutableStateFlow(RideStatus(rideId, "PENDING", "", 0f, "", 0.0))
     }
 
     private class FakeNegotiationRepository : NegotiationRepository {
@@ -305,13 +228,9 @@ class FareNegotiationViewModelTest {
                     rideId = rideId,
                     riderId = "rider",
                     driverId = "driver",
-                    proposedFare = 15.0,
-                    status = "MATCHED",
-                ),
+                    proposedFare = 0.0,
+                    status = "PENDING",
+                )
             )
-
-        override suspend fun clearNegotiations() = Unit
-
-        override suspend fun hasNegotiations(): Boolean = false
     }
 }

@@ -76,6 +76,10 @@ class CreateRideRequestUseCaseTest {
                 throw UnsupportedOperationException()
             }
 
+            override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+                throw UnsupportedOperationException()
+            }
+
             override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
                 throw UnsupportedOperationException()
             }

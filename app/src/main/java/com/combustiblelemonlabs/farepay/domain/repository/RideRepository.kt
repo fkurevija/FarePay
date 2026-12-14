@@ -52,6 +52,15 @@ interface RideRepository {
     suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest
 
     /**
+     * Updates the proposed fare of a pending ride request.
+     *
+     * @param rideId the ID of the ride
+     * @param newFare the new proposed fare amount
+     * @return the updated [RideRequest]
+     */
+    suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest
+
+    /**
      * Submits a counter-offer during fare negotiation.
      *
      * @param rideId the ID of the ride

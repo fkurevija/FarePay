@@ -43,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
@@ -241,6 +242,7 @@ fun DriverDashboardContent(
                 ) { ride ->
                     RideRequestItemCard(
                         ride = ride,
+                        marketRateSummary = uiState.marketRates[ride.id],
                         onSelect = {
                             onRideSelected(
                                 FareNegotiationRoute(
@@ -261,6 +263,7 @@ fun DriverDashboardContent(
 @Composable
 private fun RideRequestItemCard(
     ride: RideRequest,
+    marketRateSummary: MarketRateSummary?,
     onSelect: () -> Unit,
 ) {
     Card(
@@ -283,6 +286,11 @@ private fun RideRequestItemCard(
                 text = stringResource(R.string.driver_dashboard_dropoff, ride.dropoff),
                 style = MaterialTheme.typography.bodyLarge,
             )
+
+            if (marketRateSummary != null) {
+                MarketRateSummaryBadge(summary = marketRateSummary)
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

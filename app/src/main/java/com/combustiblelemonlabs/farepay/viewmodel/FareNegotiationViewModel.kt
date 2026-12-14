@@ -4,10 +4,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.MatchRideUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.SubmitCounterOfferUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +36,7 @@ data class NegotiationState(
     val actionMessage: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
+    val marketRateSummary: MarketRateSummary? = null,
 )
 
 enum class NegotiationStatus {
@@ -50,6 +53,7 @@ class FareNegotiationViewModel @Inject constructor(
     private val submitCounterOfferUseCase: SubmitCounterOfferUseCase,
     private val matchRideUseCase: MatchRideUseCase,
     private val rideRepository: RideRepository,
+    private val getMarketRateUseCase: GetMarketRateUseCase,
 ) : ViewModel() {
 
     private companion object {
@@ -241,6 +245,18 @@ class FareNegotiationViewModel @Inject constructor(
             }
             val role = sessionStateHolder.role.value
             val fare = ride?.let { "%.2f".format(Locale.US, it.proposedFare) }
+            val pickup = ride?.pickup ?: _uiState.value.pickup
+            val dropoff = ride?.dropoff ?: _uiState.value.dropoff
+            val fareVal = parseFare(fare ?: _uiState.value.proposedFare)
+
+            val marketSummary = try {
+                getMarketRateUseCase(pickup = pickup, dropoff = dropoff, proposedFare = fareVal)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to get market rate for negotiation", e)
+                null
+            }
 
             _uiState.update {
                 it.copy(
@@ -248,11 +264,12 @@ class FareNegotiationViewModel @Inject constructor(
                     rideStatus = ride?.status ?: it.rideStatus,
                     counterOfferedBy = ride?.counterOfferedBy ?: it.counterOfferedBy,
                     proposedFare = fare ?: it.proposedFare,
-                    pickup = ride?.pickup ?: it.pickup,
-                    dropoff = ride?.dropoff ?: it.dropoff,
+                    pickup = pickup,
+                    dropoff = dropoff,
                     canNegotiate = canNegotiate(ride, role),
                     actionMessage = actionMessageFor(ride, role),
                     negotiationStatus = negotiationStatusFor(ride?.status, it.negotiationStatus),
+                    marketRateSummary = marketSummary,
                 )
             }
         }

@@ -116,6 +116,11 @@ class RideRepositoryTest {
                 return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
             }
 
+            override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+                val ride = rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+                return ride.copy(proposedFare = newFare)
+            }
+
             override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
                 val ride = rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
                 return ride.copy(status = "COUNTER_OFFERED", proposedFare = counterOffer, counterOfferedBy = byRole)

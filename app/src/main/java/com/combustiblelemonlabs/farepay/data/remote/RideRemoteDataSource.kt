@@ -24,6 +24,8 @@ interface RideRemoteDataSource {
 
     suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest
 
+    suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest
+
     suspend fun submitCounterOffer(
         rideId: String,
         counterOffer: Double,
@@ -58,6 +60,9 @@ class DefaultRideRemoteDataSource @Inject constructor() : RideRemoteDataSource {
         throw UnsupportedOperationException("Remote ride source not yet implemented")
 
     override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest =
+        throw UnsupportedOperationException("Remote ride source not yet implemented")
+
+    override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest =
         throw UnsupportedOperationException("Remote ride source not yet implemented")
 
     override suspend fun submitCounterOffer(

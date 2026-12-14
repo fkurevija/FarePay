@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Share
@@ -33,8 +36,11 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -52,16 +58,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
+import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatus
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatusState
 import com.combustiblelemonlabs.farepay.viewmodel.RideStatusViewModel
+import java.util.Locale
 
 fun shareTripDetails(
     context: Context,
@@ -132,9 +141,9 @@ fun RideStatusScreen(
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-        onStatusMessage: (String) -> Unit = {},
-        role: SessionRole = SessionRole.RIDER,
-    ) {
+    onStatusMessage: (String) -> Unit = {},
+    role: SessionRole = SessionRole.RIDER,
+) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -156,19 +165,19 @@ fun RideStatusScreen(
     }
 
     LaunchedEffect(uiState.currentStatus) {
-            when (uiState.currentStatus) {
-                RideStatus.Requested -> onStatusMessage(requestedMsg)
-                RideStatus.Accepted -> onStatusMessage(acceptedMsg)
-                RideStatus.InProgress -> onStatusMessage(inProgressMsg)
-                RideStatus.Completed -> onStatusMessage(completedMsg)
-                RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
-            }
+        when (uiState.currentStatus) {
+            RideStatus.Requested -> onStatusMessage(requestedMsg)
+            RideStatus.Accepted -> onStatusMessage(acceptedMsg)
+            RideStatus.InProgress -> onStatusMessage(inProgressMsg)
+            RideStatus.Completed -> onStatusMessage(completedMsg)
+            RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
         }
+    }
 
-        Scaffold(
-            modifier = modifier,
-            topBar = {
-                TopAppBar(
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
                 title = {
                     Text(text = stringResource(R.string.ride_status_title))
                 },
@@ -205,6 +214,10 @@ fun RideStatusScreen(
                 )
             }
 
+            if (uiState.marketRateSummary != null) {
+                MarketRateSummaryBadge(summary = uiState.marketRateSummary!!)
+            }
+
             StatusMessage(currentStatus = uiState.currentStatus)
 
             DriverInfoCard(
@@ -220,6 +233,7 @@ fun RideStatusScreen(
                 onStartRide = viewModel::startRide,
                 onCompleteRide = viewModel::completeRide,
                 onCancelRide = viewModel::cancelRide,
+                onStartEditFare = viewModel::startEditingFare,
             )
 
             StatusActions(
@@ -228,7 +242,97 @@ fun RideStatusScreen(
                 shareTripTitle = shareTripTitle,
             )
         }
+
+        if (uiState.isEditingFare) {
+            EditFareDialog(
+                editableFare = uiState.editableFare,
+                marketRateSummary = uiState.marketRateSummary,
+                onFareChange = viewModel::updateEditableFare,
+                onAdjustDelta = viewModel::adjustEditableFare,
+                onAdjustPercent = viewModel::adjustEditableFarePercent,
+                onApplyMarketRate = viewModel::applyMarketRateToEditableFare,
+                onSave = viewModel::saveEditedFare,
+                onDismiss = viewModel::cancelEditingFare,
+            )
+        }
     }
+}
+
+@Composable
+fun EditFareDialog(
+    editableFare: String,
+    marketRateSummary: MarketRateSummary?,
+    onFareChange: (String) -> Unit,
+    onAdjustDelta: (Double) -> Unit,
+    onAdjustPercent: (Int) -> Unit,
+    onApplyMarketRate: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Edit Proposed Fare") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Adjust your offered fare rate to attract drivers.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                TextField(
+                    value = editableFare,
+                    onValueChange = onFareChange,
+                    label = { Text(text = "New Proposed Fare ($)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { onAdjustDelta(2.0) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(text = "+$2")
+                    }
+                    OutlinedButton(
+                        onClick = { onAdjustDelta(5.0) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(text = "+$5")
+                    }
+                    OutlinedButton(
+                        onClick = { onAdjustPercent(10) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(text = "+10%")
+                    }
+                }
+
+                if (marketRateSummary != null) {
+                    OutlinedButton(
+                        onClick = onApplyMarketRate,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = "Use Market Avg ($%.2f)".format(Locale.US, marketRateSummary.averageFare))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onSave) {
+                Text(text = "Save Fare")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Cancel")
+            }
+        },
+    )
 }
 
 @Composable
@@ -379,6 +483,7 @@ fun RideStatusActionSection(
     onStartRide: () -> Unit,
     onCompleteRide: () -> Unit,
     onCancelRide: () -> Unit,
+    onStartEditFare: () -> Unit = {},
 ) {
     if (uiState.error != null) {
         Text(
@@ -399,11 +504,25 @@ fun RideStatusActionSection(
                     Text(text = stringResource(R.string.ride_status_accept_button))
                 }
             } else {
-                FilledTonalButton(
-                    onClick = onCancelRide,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.ride_status_cancel_button))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onStartEditFare,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = "Edit Proposed Fare")
+                    }
+                    FilledTonalButton(
+                        onClick = onCancelRide,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = stringResource(R.string.ride_status_cancel_button))
+                    }
                 }
             }
         }

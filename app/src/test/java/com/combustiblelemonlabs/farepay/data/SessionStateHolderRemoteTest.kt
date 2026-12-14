@@ -7,10 +7,10 @@ import com.combustiblelemonlabs.farepay.domain.model.User
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -84,6 +84,8 @@ class SessionStateHolderRemoteTest {
             override suspend fun getRides(): List<com.combustiblelemonlabs.farepay.domain.model.RideRequest> = emptyList()
             override suspend fun clearRides() {}
             override suspend fun acceptFare(rideId: String, agreedFare: Double): com.combustiblelemonlabs.farepay.domain.model.RideRequest =
+                throw UnsupportedOperationException()
+            override suspend fun updatePendingRideFare(rideId: String, newFare: Double): com.combustiblelemonlabs.farepay.domain.model.RideRequest =
                 throw UnsupportedOperationException()
             override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): com.combustiblelemonlabs.farepay.domain.model.RideRequest =
                 throw UnsupportedOperationException()

@@ -1,19 +1,16 @@
 package com.combustiblelemonlabs.farepay.data.repository
 
-import com.combustiblelemonlabs.farepay.data.local.AppDatabase
 import com.combustiblelemonlabs.farepay.data.local.RoomRideDao
 import com.combustiblelemonlabs.farepay.data.remote.RideRemoteDataSource
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlin.OptIn
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -324,6 +321,10 @@ class FarePayRideRepositoryRemoteTest {
         override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
             acceptCalls++
             return acceptResult ?: throw IllegalStateException("No accept result set")
+        }
+
+        override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+            return acceptResult?.copy(proposedFare = newFare) ?: throw IllegalStateException("No result set")
         }
 
         override suspend fun submitCounterOffer(

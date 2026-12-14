@@ -7,13 +7,13 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.ChildEventListener
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.FirebaseDatabase
-import java.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import javax.inject.Inject
 
 /**
  * [RideRemoteDataSource] implementation backed by Firebase Realtime Database.
@@ -64,6 +64,22 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
             val updated = ride.copy(
                 status = "ACCEPTED",
                 proposedFare = agreedFare,
+                version = ride.version + 1,
+                updatedAt = now,
+            )
+            Tasks.await(ridesRef.child(rideId).setValue(rideRequestToMap(updated)))
+            updated
+        }
+
+    override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest =
+        withContext(Dispatchers.IO) {
+            val ride = getRide(rideId) ?: throw IllegalStateException("Ride not found: $rideId")
+            if (!ride.status.equals("PENDING", ignoreCase = true)) {
+                throw IllegalStateException("Cannot edit fare for ride with status: ${ride.status}")
+            }
+            val now = Instant.now()
+            val updated = ride.copy(
+                proposedFare = newFare,
                 version = ride.version + 1,
                 updatedAt = now,
             )

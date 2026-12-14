@@ -1,6 +1,7 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -10,6 +11,7 @@ import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
+import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -33,10 +35,12 @@ class RideRequestViewModelTest {
         Dispatchers.setMain(Dispatchers.Default)
         try {
             val repo = InMemoryRideRepository()
+            val historyRepo = FarePayRideHistoryRepository()
             val negRepo = FakeNegotiationRepository()
             val vm = RideRequestViewModel(
                 SessionStateHolder(repo, negRepo),
                 CreateRideRequestUseCase(repo),
+                GetMarketRateUseCase(historyRepo, repo),
             )
             vm.updatePickup("Pickup A")
             vm.updateDropoff("Dropoff B")
@@ -69,11 +73,14 @@ class RideRequestViewModelTest {
         try {
             val autocompleteRepo = FakeLocationAutocompleteRepository()
             val useCase = GetLocationAutocompleteUseCase(autocompleteRepo)
+            val repo = InMemoryRideRepository()
+            val historyRepo = FarePayRideHistoryRepository()
             val vm = RideRequestViewModel(
-                            sessionStateHolder = SessionStateHolder(InMemoryRideRepository(), FakeNegotiationRepository()),
-                            createRideRequestUseCase = CreateRideRequestUseCase(InMemoryRideRepository()),
-                            getLocationAutocompleteUseCase = useCase,
-                        )
+                sessionStateHolder = SessionStateHolder(repo, FakeNegotiationRepository()),
+                createRideRequestUseCase = CreateRideRequestUseCase(repo),
+                getMarketRateUseCase = GetMarketRateUseCase(historyRepo, repo),
+                getLocationAutocompleteUseCase = useCase,
+            )
 
             vm.updatePickup("Main St")
 
@@ -112,6 +119,13 @@ class RideRequestViewModelTest {
         override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest {
             val ride = rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
+        }
+
+        override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+            val ride = rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
+            val updated = ride.copy(proposedFare = newFare)
+            rides[rideId] = updated
+            return updated
         }
 
         override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {

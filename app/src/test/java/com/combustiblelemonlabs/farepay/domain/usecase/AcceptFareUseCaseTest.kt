@@ -67,6 +67,10 @@ class AcceptFareUseCaseTest {
                 return ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
             }
 
+            override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest {
+                throw UnsupportedOperationException()
+            }
+
             override suspend fun submitCounterOffer(rideId: String, counterOffer: Double, byRole: SessionRole): RideRequest {
                 throw UnsupportedOperationException()
             }
