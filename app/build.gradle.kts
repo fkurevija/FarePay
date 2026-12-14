@@ -96,6 +96,7 @@ dependencies {
 
     implementation(platform(libs.firebaseBom))
     implementation(libs.firebaseDatabase)
+    implementation(libs.firebaseConfig)
 
     implementation(libs.roomRuntime)
     implementation(libs.roomKtx)

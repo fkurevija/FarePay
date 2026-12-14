@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,11 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,15 +47,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.combustiblelemonlabs.farepay.R
 import com.combustiblelemonlabs.farepay.domain.model.MarketComparisonStatus
 import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
+import com.combustiblelemonlabs.farepay.domain.model.TransitRateEstimate
 import com.combustiblelemonlabs.farepay.navigation.FareNegotiationRoute
 import com.combustiblelemonlabs.farepay.ui.theme.FarePayTheme
 import com.combustiblelemonlabs.farepay.viewmodel.RideRequestState
@@ -197,6 +204,11 @@ fun RideRequestContent(
             MarketRateSummaryBadge(summary = uiState.marketRateSummary)
         }
 
+        TransitComparisonCard(
+            estimates = uiState.transitEstimates,
+            hasReducedIntegrity = uiState.hasReducedIntegrity,
+        )
+
         if (uiState.error != null) {
             Text(
                 text = uiState.error,
@@ -231,6 +243,118 @@ fun RideRequestContent(
             onDismiss = onDismissMarketRateDialog,
             onApply = onApplyMarketRateFare,
         )
+    }
+}
+
+@Composable
+fun TransitComparisonCard(
+    estimates: List<TransitRateEstimate>,
+    hasReducedIntegrity: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Local Transit & Rideshare Rates",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+
+            if (hasReducedIntegrity) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "External rideshare APIs unreachable; showing estimated historical baselines.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+
+            if (estimates.isEmpty()) {
+                Text(
+                    text = "Tap 'Check Market Rates' to compare local transit estimates.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                estimates.forEach { estimate ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = estimate.providerName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                if (estimate.isEstimatedFallback) {
+                                    Text(
+                                        text = "(Est.)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "$%.2f (Range $%.2f - $%.2f)".format(
+                                    Locale.US,
+                                    estimate.estimatedFare,
+                                    estimate.minFare,
+                                    estimate.maxFare,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        if (!estimate.deepLinkUri.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        val intent = Intent(Intent.ACTION_VIEW, estimate.deepLinkUri.toUri())
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        // Ignore if app not installed
+                                    }
+                                },
+                            ) {
+                                Text(text = "Open App")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

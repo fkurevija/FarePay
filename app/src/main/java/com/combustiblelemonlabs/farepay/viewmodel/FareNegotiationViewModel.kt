@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.data.repository.TransitRateAggregatorRepository
 import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
+import com.combustiblelemonlabs.farepay.domain.model.TransitRateEstimate
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
 import com.combustiblelemonlabs.farepay.domain.usecase.AcceptFareUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
@@ -37,6 +39,8 @@ data class NegotiationState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val marketRateSummary: MarketRateSummary? = null,
+    val transitEstimates: List<TransitRateEstimate> = emptyList(),
+    val hasReducedIntegrity: Boolean = false,
 )
 
 enum class NegotiationStatus {
@@ -54,6 +58,7 @@ class FareNegotiationViewModel @Inject constructor(
     private val matchRideUseCase: MatchRideUseCase,
     private val rideRepository: RideRepository,
     private val getMarketRateUseCase: GetMarketRateUseCase,
+    private val transitAggregatorRepository: TransitRateAggregatorRepository,
 ) : ViewModel() {
 
     private companion object {
@@ -258,6 +263,15 @@ class FareNegotiationViewModel @Inject constructor(
                 null
             }
 
+            val transitResult = try {
+                transitAggregatorRepository.getAggregatedRates(pickup = pickup, dropoff = dropoff)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to get transit rates for negotiation", e)
+                null
+            }
+
             _uiState.update {
                 it.copy(
                     role = role,
@@ -270,6 +284,8 @@ class FareNegotiationViewModel @Inject constructor(
                     actionMessage = actionMessageFor(ride, role),
                     negotiationStatus = negotiationStatusFor(ride?.status, it.negotiationStatus),
                     marketRateSummary = marketSummary,
+                    transitEstimates = transitResult?.estimates ?: emptyList(),
+                    hasReducedIntegrity = transitResult?.hasReducedIntegrity ?: false,
                 )
             }
         }

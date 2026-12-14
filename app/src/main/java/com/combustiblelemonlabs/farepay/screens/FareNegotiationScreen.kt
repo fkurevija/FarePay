@@ -189,6 +189,11 @@ fun FareNegotiationContent(
             MarketRateSummaryBadge(summary = uiState.marketRateSummary)
         }
 
+        TransitComparisonCard(
+            estimates = uiState.transitEstimates,
+            hasReducedIntegrity = uiState.hasReducedIntegrity,
+        )
+
         Text(
             text = stringResource(
                 when (uiState.role) {

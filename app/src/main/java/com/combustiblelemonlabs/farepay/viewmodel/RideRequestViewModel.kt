@@ -4,8 +4,10 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
+import com.combustiblelemonlabs.farepay.data.repository.TransitRateAggregatorRepository
 import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
+import com.combustiblelemonlabs.farepay.domain.model.TransitRateEstimate
 import com.combustiblelemonlabs.farepay.domain.usecase.CreateRideRequestUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetLocationAutocompleteUseCase
 import com.combustiblelemonlabs.farepay.domain.usecase.GetMarketRateUseCase
@@ -38,6 +40,8 @@ data class RideRequestState(
     val marketRateSummary: MarketRateSummary? = null,
     val isCheckingMarketRate: Boolean = false,
     val showMarketRateDialog: Boolean = false,
+    val transitEstimates: List<TransitRateEstimate> = emptyList(),
+    val hasReducedIntegrity: Boolean = false,
 )
 
 @HiltViewModel
@@ -45,6 +49,7 @@ class RideRequestViewModel @Inject constructor(
     private val sessionStateHolder: SessionStateHolder,
     private val createRideRequestUseCase: CreateRideRequestUseCase,
     private val getMarketRateUseCase: GetMarketRateUseCase,
+    private val transitAggregatorRepository: TransitRateAggregatorRepository,
     private val getLocationAutocompleteUseCase: GetLocationAutocompleteUseCase? = null,
 ) : ViewModel() {
 
@@ -160,15 +165,26 @@ class RideRequestViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isCheckingMarketRate = true, error = null)
             try {
+                val pickup = _uiState.value.pickup.trim()
+                val dropoff = _uiState.value.dropoff.trim()
                 val fareDouble = _uiState.value.proposedFare.trim().toDoubleOrNull()
+
                 val summary = getMarketRateUseCase(
-                    pickup = _uiState.value.pickup.trim(),
-                    dropoff = _uiState.value.dropoff.trim(),
+                    pickup = pickup,
+                    dropoff = dropoff,
                     proposedFare = fareDouble,
                 )
+
+                val transitResult = transitAggregatorRepository.getAggregatedRates(
+                    pickup = pickup,
+                    dropoff = dropoff,
+                )
+
                 _uiState.value = _uiState.value.copy(
                     isCheckingMarketRate = false,
                     marketRateSummary = summary,
+                    transitEstimates = transitResult.estimates,
+                    hasReducedIntegrity = transitResult.hasReducedIntegrity,
                     showMarketRateDialog = true,
                 )
             } catch (e: CancellationException) {

@@ -2,6 +2,12 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
+import com.combustiblelemonlabs.farepay.data.repository.InternalHistoryProvider
+import com.combustiblelemonlabs.farepay.data.repository.LyftTransitProvider
+import com.combustiblelemonlabs.farepay.data.repository.PricingConfigRepository
+import com.combustiblelemonlabs.farepay.data.repository.TaxiMeteredProvider
+import com.combustiblelemonlabs.farepay.data.repository.TransitRateAggregatorRepository
+import com.combustiblelemonlabs.farepay.data.repository.UberTransitProvider
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -43,13 +49,21 @@ class FareNegotiationViewModelTest {
         negotiationRepository = FakeNegotiationRepository()
         sessionStateHolder = SessionStateHolder(rideRepository, negotiationRepository)
         val historyRepo = FarePayRideHistoryRepository()
+        val getMarketRateUseCase = GetMarketRateUseCase(historyRepo, rideRepository)
+        val aggregatorRepo = TransitRateAggregatorRepository(
+            UberTransitProvider(),
+            LyftTransitProvider(),
+            TaxiMeteredProvider(PricingConfigRepository()),
+            InternalHistoryProvider(getMarketRateUseCase),
+        )
         viewModel = FareNegotiationViewModel(
             sessionStateHolder,
             AcceptFareUseCase(rideRepository),
             SubmitCounterOfferUseCase(rideRepository),
             MatchRideUseCase(negotiationRepository),
             rideRepository,
-            GetMarketRateUseCase(historyRepo, rideRepository),
+            getMarketRateUseCase,
+            aggregatorRepo,
         )
     }
 

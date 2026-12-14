@@ -2,6 +2,12 @@ package com.combustiblelemonlabs.farepay.viewmodel
 
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
+import com.combustiblelemonlabs.farepay.data.repository.InternalHistoryProvider
+import com.combustiblelemonlabs.farepay.data.repository.LyftTransitProvider
+import com.combustiblelemonlabs.farepay.data.repository.PricingConfigRepository
+import com.combustiblelemonlabs.farepay.data.repository.TaxiMeteredProvider
+import com.combustiblelemonlabs.farepay.data.repository.TransitRateAggregatorRepository
+import com.combustiblelemonlabs.farepay.data.repository.UberTransitProvider
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.RideStatus
@@ -37,10 +43,18 @@ class RideRequestViewModelTest {
             val repo = InMemoryRideRepository()
             val historyRepo = FarePayRideHistoryRepository()
             val negRepo = FakeNegotiationRepository()
+            val getMarketRate = GetMarketRateUseCase(historyRepo, repo)
+            val aggregatorRepo = TransitRateAggregatorRepository(
+                UberTransitProvider(),
+                LyftTransitProvider(),
+                TaxiMeteredProvider(PricingConfigRepository()),
+                InternalHistoryProvider(getMarketRate),
+            )
             val vm = RideRequestViewModel(
                 SessionStateHolder(repo, negRepo),
                 CreateRideRequestUseCase(repo),
-                GetMarketRateUseCase(historyRepo, repo),
+                getMarketRate,
+                aggregatorRepo,
             )
             vm.updatePickup("Pickup A")
             vm.updateDropoff("Dropoff B")
@@ -75,10 +89,18 @@ class RideRequestViewModelTest {
             val useCase = GetLocationAutocompleteUseCase(autocompleteRepo)
             val repo = InMemoryRideRepository()
             val historyRepo = FarePayRideHistoryRepository()
+            val getMarketRate = GetMarketRateUseCase(historyRepo, repo)
+            val aggregatorRepo = TransitRateAggregatorRepository(
+                UberTransitProvider(),
+                LyftTransitProvider(),
+                TaxiMeteredProvider(PricingConfigRepository()),
+                InternalHistoryProvider(getMarketRate),
+            )
             val vm = RideRequestViewModel(
                 sessionStateHolder = SessionStateHolder(repo, FakeNegotiationRepository()),
                 createRideRequestUseCase = CreateRideRequestUseCase(repo),
-                getMarketRateUseCase = GetMarketRateUseCase(historyRepo, repo),
+                getMarketRateUseCase = getMarketRate,
+                transitAggregatorRepository = aggregatorRepo,
                 getLocationAutocompleteUseCase = useCase,
             )
 
