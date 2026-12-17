@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.data.repository.InternalHistoryProvider
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RideRequestViewModelTest {
 
+    private val routeDistanceCalculator = RouteDistanceCalculator()
+
     @Test
     fun `created ride has a non-empty id that is retrievable and accepted`() = runBlocking {
         Dispatchers.setMain(Dispatchers.Default)
@@ -43,11 +46,11 @@ class RideRequestViewModelTest {
             val repo = InMemoryRideRepository()
             val historyRepo = FarePayRideHistoryRepository()
             val negRepo = FakeNegotiationRepository()
-            val getMarketRate = GetMarketRateUseCase(historyRepo, repo)
+            val getMarketRate = GetMarketRateUseCase(historyRepo, repo, routeDistanceCalculator)
             val aggregatorRepo = TransitRateAggregatorRepository(
-                UberTransitProvider(),
-                LyftTransitProvider(),
-                TaxiMeteredProvider(PricingConfigRepository()),
+                UberTransitProvider(routeDistanceCalculator),
+                LyftTransitProvider(routeDistanceCalculator),
+                TaxiMeteredProvider(PricingConfigRepository(), routeDistanceCalculator),
                 InternalHistoryProvider(getMarketRate),
             )
             val vm = RideRequestViewModel(
@@ -89,11 +92,11 @@ class RideRequestViewModelTest {
             val useCase = GetLocationAutocompleteUseCase(autocompleteRepo)
             val repo = InMemoryRideRepository()
             val historyRepo = FarePayRideHistoryRepository()
-            val getMarketRate = GetMarketRateUseCase(historyRepo, repo)
+            val getMarketRate = GetMarketRateUseCase(historyRepo, repo, routeDistanceCalculator)
             val aggregatorRepo = TransitRateAggregatorRepository(
-                UberTransitProvider(),
-                LyftTransitProvider(),
-                TaxiMeteredProvider(PricingConfigRepository()),
+                UberTransitProvider(routeDistanceCalculator),
+                LyftTransitProvider(routeDistanceCalculator),
+                TaxiMeteredProvider(PricingConfigRepository(), routeDistanceCalculator),
                 InternalHistoryProvider(getMarketRate),
             )
             val vm = RideRequestViewModel(

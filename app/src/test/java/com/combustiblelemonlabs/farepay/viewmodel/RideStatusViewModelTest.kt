@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.domain.model.NegotiationState
@@ -31,6 +32,8 @@ import com.combustiblelemonlabs.farepay.domain.model.RideStatus as DomainRideSta
 @OptIn(ExperimentalCoroutinesApi::class)
 class RideStatusViewModelTest {
 
+    private val routeDistanceCalculator = RouteDistanceCalculator()
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Default)
@@ -58,7 +61,7 @@ class RideStatusViewModelTest {
                 UpdateRideStatusUseCase(repository),
                 GetRideUseCase(repository),
                 UpdatePendingRideFareUseCase(repository),
-                GetMarketRateUseCase(historyRepository, repository),
+                GetMarketRateUseCase(historyRepository, repository, routeDistanceCalculator),
                 repository,
                 historyRepository,
             )
@@ -93,7 +96,7 @@ class RideStatusViewModelTest {
                 UpdateRideStatusUseCase(repository),
                 GetRideUseCase(repository),
                 UpdatePendingRideFareUseCase(repository),
-                GetMarketRateUseCase(historyRepo, repository),
+                GetMarketRateUseCase(historyRepo, repository, routeDistanceCalculator),
                 repository,
                 historyRepo,
             )
@@ -130,7 +133,7 @@ class RideStatusViewModelTest {
                 UpdateRideStatusUseCase(repository),
                 GetRideUseCase(repository),
                 UpdatePendingRideFareUseCase(repository),
-                GetMarketRateUseCase(historyRepository, repository),
+                GetMarketRateUseCase(historyRepository, repository, routeDistanceCalculator),
                 repository,
                 historyRepository,
             )
@@ -162,7 +165,7 @@ class RideStatusViewModelTest {
                 UpdateRideStatusUseCase(repository),
                 GetRideUseCase(repository),
                 UpdatePendingRideFareUseCase(repository),
-                GetMarketRateUseCase(historyRepo, repository),
+                GetMarketRateUseCase(historyRepo, repository, routeDistanceCalculator),
                 repository,
                 historyRepo,
             )

@@ -162,11 +162,18 @@ class RideRequestViewModel @Inject constructor(
     }
 
     fun checkMarketRate() {
+        val pickup = _uiState.value.pickup.trim()
+        val dropoff = _uiState.value.dropoff.trim()
+        if (pickup.isEmpty() || dropoff.isEmpty()) {
+            _uiState.value = _uiState.value.copy(
+                error = "Please enter both pickup and dropoff locations to check market rates."
+            )
+            return
+        }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isCheckingMarketRate = true, error = null)
             try {
-                val pickup = _uiState.value.pickup.trim()
-                val dropoff = _uiState.value.dropoff.trim()
                 val fareDouble = _uiState.value.proposedFare.trim().toDoubleOrNull()
 
                 val summary = getMarketRateUseCase(

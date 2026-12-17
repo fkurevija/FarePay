@@ -5,21 +5,22 @@ import com.combustiblelemonlabs.farepay.domain.model.TransitRateEstimate
 import com.combustiblelemonlabs.farepay.domain.repository.TransitRateProvider
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.max
 
 /**
- * Option A provider for Lyft cost estimates and deep-linking.
+ * Option A provider for Lyft cost estimates based on true route distance and deep-linking.
  */
 @Singleton
-open class LyftTransitProvider @Inject constructor() : TransitRateProvider {
+open class LyftTransitProvider @Inject constructor(
+    private val routeDistanceCalculator: RouteDistanceCalculator,
+) : TransitRateProvider {
 
     override val providerName: String = "Lyft"
 
     override suspend fun getRateEstimate(pickup: String, dropoff: String): TransitRateEstimate? {
         if (pickup.isBlank() || dropoff.isBlank()) return null
 
-        val chars = max(pickup.length, dropoff.length).toDouble()
-        val fare = 13.50 + (chars * 0.38)
+        val distanceMiles = routeDistanceCalculator.getRouteDistanceMiles(pickup, dropoff)
+        val fare = 4.50 + (distanceMiles * 2.40)
         val minFare = fare * 0.88
         val maxFare = fare * 1.12
 

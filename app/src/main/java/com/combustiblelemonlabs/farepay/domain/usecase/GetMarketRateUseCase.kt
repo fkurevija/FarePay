@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.domain.usecase
 
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.domain.model.MarketComparisonStatus
 import com.combustiblelemonlabs.farepay.domain.model.MarketRateSummary
 import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
@@ -10,37 +11,29 @@ import java.util.Locale
 import javax.inject.Inject
 
 /**
- * Use case for computing market rate statistics for a ride route or trip.
- *
- * Analyzes historical completed rides and active accepted rides to compute
- * market average, median, min, max, and evaluates proposed fares against market norms.
+ * Use case for computing market rate statistics for a ride route or trip based on true distance.
  */
 class GetMarketRateUseCase @Inject constructor(
     private val rideHistoryRepository: RideHistoryRepository,
     private val rideRepository: RideRepository,
+    private val routeDistanceCalculator: RouteDistanceCalculator,
 ) {
 
     private companion object {
-        private const val DEFAULT_AVG_FARE = 18.50
-        private const val DEFAULT_MIN_FARE = 12.00
-        private const val DEFAULT_MAX_FARE = 25.00
         private const val LOWER_BOUND_PERCENT = -15.0
         private const val UPPER_BOUND_PERCENT = 15.0
     }
 
-    /**
-     * Computes market rate metrics for a given route and proposed fare.
-     *
-     * @param pickup pickup location
-     * @param dropoff dropoff location
-     * @param proposedFare optional proposed fare to evaluate against market rate
-     * @return [MarketRateSummary] containing rate stats and comparison status
-     */
     suspend operator fun invoke(
         pickup: String = "",
         dropoff: String = "",
         proposedFare: Double? = null,
     ): MarketRateSummary = withContext(Dispatchers.Default) {
+        val distanceMiles = routeDistanceCalculator.getRouteDistanceMiles(pickup, dropoff)
+        val distanceAdjustedAvg = maxOf(8.0, 4.00 + (distanceMiles * 2.75))
+        val distanceAdjustedMin = distanceAdjustedAvg * 0.75
+        val distanceAdjustedMax = distanceAdjustedAvg * 1.35
+
         val completedRides = rideHistoryRepository.getCompletedRides()
         val activeRides = try {
             rideRepository.getRides()
@@ -72,13 +65,13 @@ class GetMarketRateUseCase @Inject constructor(
         }
 
         if (routeFares.isEmpty()) {
-            val status = computeComparisonStatus(proposedFare, DEFAULT_AVG_FARE)
-            val diff = computePercentageDifference(proposedFare, DEFAULT_AVG_FARE)
+            val status = computeComparisonStatus(proposedFare, distanceAdjustedAvg)
+            val diff = computePercentageDifference(proposedFare, distanceAdjustedAvg)
             return@withContext MarketRateSummary(
-                averageFare = DEFAULT_AVG_FARE,
-                medianFare = DEFAULT_AVG_FARE,
-                minFare = DEFAULT_MIN_FARE,
-                maxFare = DEFAULT_MAX_FARE,
+                averageFare = distanceAdjustedAvg,
+                medianFare = distanceAdjustedAvg,
+                minFare = distanceAdjustedMin,
+                maxFare = distanceAdjustedMax,
                 sampleCount = 0,
                 comparisonStatus = status,
                 percentageDifference = diff,
@@ -87,20 +80,22 @@ class GetMarketRateUseCase @Inject constructor(
 
         val count = routeFares.size
         val avg = routeFares.average()
+        // Blend historical average with distance-based projection for robustness
+        val blendedAvg = (avg * 0.6) + (distanceAdjustedAvg * 0.4)
         val sorted = routeFares.sorted()
-        val min = sorted.first()
-        val max = sorted.last()
+        val min = minOf(sorted.first(), distanceAdjustedMin)
+        val max = maxOf(sorted.last(), distanceAdjustedMax)
         val median = if (count % 2 == 1) {
             sorted[count / 2]
         } else {
             (sorted[count / 2 - 1] + sorted[count / 2]) / 2.0
         }
 
-        val status = computeComparisonStatus(proposedFare, avg)
-        val diff = computePercentageDifference(proposedFare, avg)
+        val status = computeComparisonStatus(proposedFare, blendedAvg)
+        val diff = computePercentageDifference(proposedFare, blendedAvg)
 
         MarketRateSummary(
-            averageFare = avg,
+            averageFare = blendedAvg,
             medianFare = median,
             minFare = min,
             maxFare = max,

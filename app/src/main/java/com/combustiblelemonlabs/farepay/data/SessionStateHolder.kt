@@ -1,11 +1,13 @@
 package com.combustiblelemonlabs.farepay.data
 
+import android.content.Context
 import com.combustiblelemonlabs.farepay.data.remote.DefaultSessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.data.remote.SessionRemoteDataSource
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.model.User
 import com.combustiblelemonlabs.farepay.domain.repository.NegotiationRepository
 import com.combustiblelemonlabs.farepay.domain.repository.RideRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.concurrent.Volatile
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,19 +27,29 @@ import javax.inject.Singleton
  * Process-lifetime session state: the active role and whether a ride/fare operation is in flight.
  *
  * The role is synchronized with the remote [SessionRemoteDataSource] so that switching
- * roles on one device is reflected on other devices. Until a real backend is bound,
- * [DefaultSessionRemoteDataSource] throws [UnsupportedOperationException] and behavior
- * falls back to local-only state.
+ * roles on one device is reflected on other devices. Uses a persistent stable device ID
+ * stored in SharedPreferences to prevent orphaned node accumulation in Firebase Realtime Database.
  */
 @Singleton
 class SessionStateHolder @Inject constructor(
     private val rideRepository: RideRepository,
     private val negotiationRepository: NegotiationRepository,
     private val sessionRemoteDataSource: SessionRemoteDataSource = DefaultSessionRemoteDataSource(),
+    @param:ApplicationContext private val context: Context? = null,
 ) : CoroutineScope {
 
-    /** Stable device identifier used as the user ID for cross-device session sync. */
-    internal var deviceId: String = java.util.UUID.randomUUID().toString()
+    /** Stable persistent device identifier used as the user ID for cross-device session sync. */
+    internal var deviceId: String = run {
+        val prefs = context?.getSharedPreferences("farepay_session_prefs", Context.MODE_PRIVATE)
+        val savedId = prefs?.getString("device_id", null)
+        if (!savedId.isNullOrBlank()) {
+            savedId
+        } else {
+            val newId = UUID.randomUUID().toString()
+            prefs?.edit()?.putString("device_id", newId)?.apply()
+            newId
+        }
+    }
 
     override val coroutineContext = Dispatchers.Default + SupervisorJob()
 
@@ -94,6 +107,8 @@ class SessionStateHolder @Inject constructor(
                 sessionRemoteDataSource.setSession(user)
             } catch (e: UnsupportedOperationException) {
                 // Remote not implemented; local-only state is the fallback.
+            } catch (_: Exception) {
+                // Ignore network errors on session sync
             }
         }
     }

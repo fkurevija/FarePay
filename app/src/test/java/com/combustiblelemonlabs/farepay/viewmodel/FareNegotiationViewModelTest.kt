@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.data.SessionStateHolder
 import com.combustiblelemonlabs.farepay.data.repository.FarePayRideHistoryRepository
 import com.combustiblelemonlabs.farepay.data.repository.InternalHistoryProvider
@@ -37,6 +38,8 @@ import java.util.Locale
 @OptIn(ExperimentalCoroutinesApi::class)
 class FareNegotiationViewModelTest {
 
+    private val routeDistanceCalculator = RouteDistanceCalculator()
+
     private lateinit var rideRepository: FakeRideRepository
     private lateinit var negotiationRepository: FakeNegotiationRepository
     private lateinit var sessionStateHolder: SessionStateHolder
@@ -49,11 +52,11 @@ class FareNegotiationViewModelTest {
         negotiationRepository = FakeNegotiationRepository()
         sessionStateHolder = SessionStateHolder(rideRepository, negotiationRepository)
         val historyRepo = FarePayRideHistoryRepository()
-        val getMarketRateUseCase = GetMarketRateUseCase(historyRepo, rideRepository)
+        val getMarketRateUseCase = GetMarketRateUseCase(historyRepo, rideRepository, routeDistanceCalculator)
         val aggregatorRepo = TransitRateAggregatorRepository(
-            UberTransitProvider(),
-            LyftTransitProvider(),
-            TaxiMeteredProvider(PricingConfigRepository()),
+            UberTransitProvider(routeDistanceCalculator),
+            LyftTransitProvider(routeDistanceCalculator),
+            TaxiMeteredProvider(PricingConfigRepository(), routeDistanceCalculator),
             InternalHistoryProvider(getMarketRateUseCase),
         )
         viewModel = FareNegotiationViewModel(

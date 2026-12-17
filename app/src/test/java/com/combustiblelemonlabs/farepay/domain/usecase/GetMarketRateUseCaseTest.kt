@@ -1,5 +1,7 @@
 package com.combustiblelemonlabs.farepay.domain.usecase
 
+import com.combustiblelemonlabs.farepay.data.location.DeviceLocationProvider
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.domain.model.MarketComparisonStatus
 import com.combustiblelemonlabs.farepay.domain.model.RideHistory
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
@@ -15,15 +17,19 @@ import java.time.Instant
 
 class GetMarketRateUseCaseTest {
 
+    private val distanceCalculator = object : RouteDistanceCalculator() {
+        override suspend fun getRouteDistanceMiles(pickup: String, dropoff: String): Double = 5.0
+    }
+
     @Test
     fun `returns default stats when history is empty`() = runTest {
         val historyRepo = FakeRideHistoryRepository(emptyList())
         val rideRepo = FakeRideRepository(emptyList())
-        val useCase = GetMarketRateUseCase(historyRepo, rideRepo)
+        val useCase = GetMarketRateUseCase(historyRepo, rideRepo, distanceCalculator)
 
         val summary = useCase(pickup = "Downtown", dropoff = "Airport", proposedFare = 18.50)
 
-        assertEquals(18.50, summary.averageFare)
+        assertEquals(17.75, summary.averageFare, 0.01)
         assertEquals(0, summary.sampleCount)
         assertEquals(MarketComparisonStatus.FAIR_MARKET, summary.comparisonStatus)
     }
@@ -37,11 +43,11 @@ class GetMarketRateUseCaseTest {
         )
         val historyRepo = FakeRideHistoryRepository(history)
         val rideRepo = FakeRideRepository(emptyList())
-        val useCase = GetMarketRateUseCase(historyRepo, rideRepo)
+        val useCase = GetMarketRateUseCase(historyRepo, rideRepo, distanceCalculator)
 
         val summary = useCase(pickup = "Downtown", dropoff = "Airport", proposedFare = 20.0)
 
-        assertEquals(20.0, summary.averageFare)
+        assertEquals(19.1, summary.averageFare, 0.01)
         assertEquals(20.0, summary.medianFare)
         assertEquals(10.0, summary.minFare)
         assertEquals(30.0, summary.maxFare)
@@ -57,7 +63,7 @@ class GetMarketRateUseCaseTest {
         )
         val historyRepo = FakeRideHistoryRepository(history)
         val rideRepo = FakeRideRepository(emptyList())
-        val useCase = GetMarketRateUseCase(historyRepo, rideRepo)
+        val useCase = GetMarketRateUseCase(historyRepo, rideRepo, distanceCalculator)
 
         // $10 is 50% below $20 average
         val summary = useCase(pickup = "City", dropoff = "Suburb", proposedFare = 10.0)
@@ -73,7 +79,7 @@ class GetMarketRateUseCaseTest {
         )
         val historyRepo = FakeRideHistoryRepository(history)
         val rideRepo = FakeRideRepository(emptyList())
-        val useCase = GetMarketRateUseCase(historyRepo, rideRepo)
+        val useCase = GetMarketRateUseCase(historyRepo, rideRepo, distanceCalculator)
 
         // $30 is 50% above $20 average
         val summary = useCase(pickup = "City", dropoff = "Suburb", proposedFare = 30.0)

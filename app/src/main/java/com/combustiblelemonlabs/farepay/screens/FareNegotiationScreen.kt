@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -32,11 +35,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -63,10 +67,15 @@ fun FareNegotiationScreen(
 ) {
     val viewModel: FareNegotiationViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
+    var showCancelWarningDialog by remember { mutableStateOf(false) }
 
     val acceptedMsg = stringResource(R.string.banner_fare_accepted)
     val rejectedMsg = stringResource(R.string.banner_counter_offer_submitted)
     val matchedMsg = stringResource(R.string.banner_ride_matched)
+
+    BackHandler(enabled = uiState.negotiationStatus == NegotiationStatus.Pending) {
+        showCancelWarningDialog = true
+    }
 
     LaunchedEffect(fareNegotiationRoute) {
         viewModel.updateRideDetails(
@@ -111,14 +120,6 @@ fun FareNegotiationScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!showTopBar) {
-                Button(
-                    onClick = onNavigateBack,
-                    modifier = Modifier.semantics { contentDescription = "Back to role selection" },
-                ) {
-                    Text(text = "Back to Role Selection")
-                }
-            }
             FareNegotiationContent(
                 uiState = uiState,
                 onCounterOfferChange = viewModel::updateCounterOffer,
@@ -133,6 +134,30 @@ fun FareNegotiationScreen(
                 showDetailsCard = true,
             )
         }
+    }
+
+    if (showCancelWarningDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelWarningDialog = false },
+            title = { Text(text = "Cancel Negotiation?") },
+            text = { Text(text = "Going back will cancel this ride request and negotiation.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelWarningDialog = false
+                        viewModel.resetNegotiation()
+                        onNavigateBack()
+                    }
+                ) {
+                    Text(text = "Cancel Ride")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelWarningDialog = false }) {
+                    Text(text = "Keep Negotiating")
+                }
+            },
+        )
     }
 }
 

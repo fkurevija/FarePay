@@ -2,6 +2,7 @@ package com.combustiblelemonlabs.farepay.screens
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,17 +144,23 @@ fun RideStatusScreen(
     agreedFare: String = "",
     onStatusMessage: (String) -> Unit = {},
     role: SessionRole = SessionRole.RIDER,
+    onNavigateBack: () -> Unit = {},
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val shareTripTitle = stringResource(R.string.share_trip_title)
+    var showCancelWarningDialog by remember { mutableStateOf(false) }
 
     val requestedMsg = stringResource(R.string.banner_ride_requested)
     val acceptedMsg = stringResource(R.string.banner_ride_accepted)
     val inProgressMsg = stringResource(R.string.banner_ride_in_progress)
     val completedMsg = stringResource(R.string.banner_ride_completed)
     val cancelledMsg = stringResource(R.string.ride_status_cancelled_title)
+
+    BackHandler(enabled = uiState.currentStatus == RideStatus.Requested) {
+        showCancelWarningDialog = true
+    }
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -170,7 +177,10 @@ fun RideStatusScreen(
             RideStatus.Accepted -> onStatusMessage(acceptedMsg)
             RideStatus.InProgress -> onStatusMessage(inProgressMsg)
             RideStatus.Completed -> onStatusMessage(completedMsg)
-            RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
+            RideStatus.Cancelled -> {
+                onStatusMessage(cancelledMsg)
+                onNavigateBack()
+            }
         }
     }
 
@@ -255,7 +265,39 @@ fun RideStatusScreen(
                 onDismiss = viewModel::cancelEditingFare,
             )
         }
+
+        if (showCancelWarningDialog) {
+            CancelRideRequestDialog(
+                onConfirm = {
+                    showCancelWarningDialog = false
+                    viewModel.cancelRide()
+                },
+                onDismiss = { showCancelWarningDialog = false },
+            )
+        }
     }
+}
+
+@Composable
+fun CancelRideRequestDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Cancel Ride Request?") },
+        text = { Text(text = "Going back will cancel your pending ride request.") },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text(text = "Cancel Ride")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Keep Waiting")
+            }
+        },
+    )
 }
 
 @Composable
@@ -765,15 +807,15 @@ fun StatusMessage(
             subtitle = stringResource(R.string.ride_status_accepted_subtitle)
             icon = Icons.Default.CheckCircle
         }
-        RideStatus.InProgress -> {
-            title = stringResource(R.string.ride_status_in_progress_title)
-            subtitle = stringResource(R.string.ride_status_in_progress_subtitle)
-            icon = Icons.Default.DirectionsCar
-        }
         RideStatus.Completed -> {
             title = stringResource(R.string.ride_status_completed_title)
             subtitle = stringResource(R.string.ride_status_completed_subtitle)
             icon = Icons.Default.CheckCircle
+        }
+        RideStatus.InProgress -> {
+            title = stringResource(R.string.ride_status_in_progress_title)
+            subtitle = stringResource(R.string.ride_status_in_progress_subtitle)
+            icon = Icons.Default.DirectionsCar
         }
         RideStatus.Cancelled -> {
             title = stringResource(R.string.ride_status_cancelled_title)
