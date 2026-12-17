@@ -131,6 +131,9 @@ fun FarePayNavHost() {
                         rideId = route.rideId,
                         onStatusMessage = { bannerMessage = it },
                         role = sessionRole ?: SessionRole.RIDER,
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        },
                     )
                 }
 

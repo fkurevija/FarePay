@@ -98,7 +98,8 @@ class FarePayRideRepository @Inject constructor(
             rideDao.upsertRide(created.toEntity(idempotencyKey))
             _rides[created.id] = created
             created
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote create failed, falling back to local storage: ${e.message}")
             simulateNetworkDelay()
             // Persist locally only; remote sync will happen on reconnect via SyncWorker.
             val localRide = rideWithKey.copy(
@@ -124,7 +125,8 @@ class FarePayRideRepository @Inject constructor(
             }
             simulateNetworkDelay()
             _rides[rideId]
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote getRide failed, falling back to cache: ${e.message}")
             simulateNetworkDelay()
             _rides[rideId]
         }
@@ -140,7 +142,8 @@ class FarePayRideRepository @Inject constructor(
                 _rides[ride.id] = ride
             }
             remoteRides
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote getRides failed, falling back to cache: ${e.message}")
             simulateNetworkDelay()
             _rides.values.toList()
         }
@@ -160,7 +163,8 @@ class FarePayRideRepository @Inject constructor(
             rideDao.upsertRide(updated.toEntity())
             _rides[rideId] = updated
             updated
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote acceptFare failed, falling back to local update: ${e.message}")
             simulateNetworkDelay()
             val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             val updated = ride.copy(status = "ACCEPTED", proposedFare = agreedFare)
@@ -183,7 +187,8 @@ class FarePayRideRepository @Inject constructor(
             rideDao.upsertRide(updated.toEntity())
             _rides[rideId] = updated
             updated
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote updatePendingRideFare failed, falling back to local update: ${e.message}")
             simulateNetworkDelay()
             val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             if (!ride.status.equals("PENDING", ignoreCase = true)) {
@@ -208,7 +213,8 @@ class FarePayRideRepository @Inject constructor(
             rideDao.upsertRide(updated.toEntity())
             _rides[rideId] = updated
             updated
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote submitCounterOffer failed, falling back to local update: ${e.message}")
             simulateNetworkDelay()
             val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             val updated = ride.copy(
@@ -230,7 +236,8 @@ class FarePayRideRepository @Inject constructor(
             val rideStatus = rideRemoteDataSource.updateRideStatus(rideId, status)
             statusFlowFor(rideId).value = rideStatus
             rideStatus
-        } catch (e: UnsupportedOperationException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Remote updateRideStatus failed, falling back to local status update: ${e.message}")
             simulateNetworkDelay()
             val ride = _rides[rideId] ?: throw IllegalStateException("Ride not found: $rideId")
             val rideStatus = sampleDriver.copy(

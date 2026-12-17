@@ -181,7 +181,7 @@ fun RideRequestContent(
 
         OutlinedButton(
             onClick = onCheckMarketRate,
-            enabled = !uiState.isCheckingMarketRate,
+            enabled = uiState.pickup.isNotBlank() && uiState.dropoff.isNotBlank() && !uiState.isCheckingMarketRate,
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (uiState.isCheckingMarketRate) {
@@ -196,7 +196,7 @@ fun RideRequestContent(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(text = "Check Market Rates")
+                Text(text = "Check Market Rates & Transit")
             }
         }
 
@@ -204,10 +204,12 @@ fun RideRequestContent(
             MarketRateSummaryBadge(summary = uiState.marketRateSummary)
         }
 
-        TransitComparisonCard(
-            estimates = uiState.transitEstimates,
-            hasReducedIntegrity = uiState.hasReducedIntegrity,
-        )
+        if (uiState.transitEstimates.isNotEmpty()) {
+            TransitComparisonCard(
+                estimates = uiState.transitEstimates,
+                hasReducedIntegrity = uiState.hasReducedIntegrity,
+            )
+        }
 
         if (uiState.error != null) {
             Text(
@@ -299,7 +301,7 @@ fun TransitComparisonCard(
 
             if (estimates.isEmpty()) {
                 Text(
-                    text = "Tap 'Check Market Rates' to compare local transit estimates.",
+                    text = "No transit rates available for this route.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

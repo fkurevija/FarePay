@@ -1,5 +1,6 @@
 package com.combustiblelemonlabs.farepay.viewmodel
 
+import com.combustiblelemonlabs.farepay.data.repository.RouteDistanceCalculator
 import com.combustiblelemonlabs.farepay.domain.model.RideRequest
 import com.combustiblelemonlabs.farepay.domain.model.SessionRole
 import com.combustiblelemonlabs.farepay.domain.repository.RideHistoryRepository
@@ -21,6 +22,8 @@ import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriverDashboardViewModelTest {
+
+    private val routeDistanceCalculator = RouteDistanceCalculator()
 
     @BeforeEach
     fun setMainDispatcher() {
@@ -65,7 +68,7 @@ class DriverDashboardViewModelTest {
             override fun getCompletedRides() = emptyList<com.combustiblelemonlabs.farepay.domain.model.RideHistory>()
             override fun observeCompletedRides(): StateFlow<List<com.combustiblelemonlabs.farepay.domain.model.RideHistory>> = MutableStateFlow(emptyList())
         }
-        val getMarketRateUseCase = GetMarketRateUseCase(dummyHistoryRepo, dummyRepo)
+        val getMarketRateUseCase = GetMarketRateUseCase(dummyHistoryRepo, dummyRepo, routeDistanceCalculator)
 
         val viewModel = DriverDashboardViewModel(dummyRepo, getMarketRateUseCase)
 

@@ -7,13 +7,13 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.ChildEventListener
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 /**
  * [RideRemoteDataSource] implementation backed by Firebase Realtime Database.
@@ -27,38 +27,48 @@ import javax.inject.Inject
  */
 class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource {
 
-    private val database = FirebaseDatabase.getInstance()
-    private val ridesRef = database.getReference("rides")
+    private val database: FirebaseDatabase? by lazy {
+        try {
+            FirebaseDatabase.getInstance()
+        } catch (e: Exception) {
+            null
+        }
+    }
+    private val ridesRef by lazy { database?.getReference("rides") }
 
     override suspend fun createRideRequest(rideRequest: RideRequest): RideRequest =
         withContext(Dispatchers.IO) {
+            val ref = ridesRef ?: throw IllegalStateException("FirebaseDatabase not initialized")
             val now = Instant.now()
             val rideWithId = if (rideRequest.id.isBlank()) {
-                val key = ridesRef.push().key
+                val key = ref.push().key
                 rideRequest.copy(id = key ?: rideRequest.id, version = 1, updatedAt = now)
             } else {
                 rideRequest.copy(version = rideRequest.version + 1, updatedAt = now)
             }
-            Tasks.await(ridesRef.child(rideWithId.id).setValue(rideRequestToMap(rideWithId)))
+            Tasks.await(ref.child(rideWithId.id).setValue(rideRequestToMap(rideWithId)))
             rideWithId
         }
 
     override suspend fun getRide(rideId: String): RideRequest? =
         withContext(Dispatchers.IO) {
-            val snapshot = Tasks.await(ridesRef.child(rideId).get())
-            (snapshot.getValue() as? Map<String, Any?>)?.let { mapToRideRequest(it) }
+            val ref = ridesRef ?: return@withContext null
+            val snapshot = Tasks.await(ref.child(rideId).get())
+            (snapshot.value as? Map<String, Any?>)?.let { mapToRideRequest(it) }
         }
 
     override suspend fun getRides(): List<RideRequest> =
         withContext(Dispatchers.IO) {
-            val snapshot = Tasks.await(ridesRef.get())
+            val ref = ridesRef ?: return@withContext emptyList()
+            val snapshot = Tasks.await(ref.get())
             snapshot.children.mapNotNull {
-                (it.getValue() as? Map<String, Any?>)?.let { mapToRideRequest(it) }
+                (it.value as? Map<String, Any?>)?.let { mapToRideRequest(it) }
             }
         }
 
     override suspend fun acceptFare(rideId: String, agreedFare: Double): RideRequest =
         withContext(Dispatchers.IO) {
+            val ref = ridesRef ?: throw IllegalStateException("FirebaseDatabase not initialized")
             val ride = getRide(rideId) ?: throw IllegalStateException("Ride not found: $rideId")
             val now = Instant.now()
             val updated = ride.copy(
@@ -67,12 +77,13 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
                 version = ride.version + 1,
                 updatedAt = now,
             )
-            Tasks.await(ridesRef.child(rideId).setValue(rideRequestToMap(updated)))
+            Tasks.await(ref.child(rideId).setValue(rideRequestToMap(updated)))
             updated
         }
 
     override suspend fun updatePendingRideFare(rideId: String, newFare: Double): RideRequest =
         withContext(Dispatchers.IO) {
+            val ref = ridesRef ?: throw IllegalStateException("FirebaseDatabase not initialized")
             val ride = getRide(rideId) ?: throw IllegalStateException("Ride not found: $rideId")
             if (!ride.status.equals("PENDING", ignoreCase = true)) {
                 throw IllegalStateException("Cannot edit fare for ride with status: ${ride.status}")
@@ -83,7 +94,7 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
                 version = ride.version + 1,
                 updatedAt = now,
             )
-            Tasks.await(ridesRef.child(rideId).setValue(rideRequestToMap(updated)))
+            Tasks.await(ref.child(rideId).setValue(rideRequestToMap(updated)))
             updated
         }
 
@@ -93,6 +104,7 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
         byRole: SessionRole,
     ): RideRequest =
         withContext(Dispatchers.IO) {
+            val ref = ridesRef ?: throw IllegalStateException("FirebaseDatabase not initialized")
             val ride = getRide(rideId) ?: throw IllegalStateException("Ride not found: $rideId")
             val now = Instant.now()
             val updated = ride.copy(
@@ -102,12 +114,13 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
                 version = ride.version + 1,
                 updatedAt = now,
             )
-            Tasks.await(ridesRef.child(rideId).setValue(rideRequestToMap(updated)))
+            Tasks.await(ref.child(rideId).setValue(rideRequestToMap(updated)))
             updated
         }
 
     override suspend fun updateRideStatus(rideId: String, status: String): RideStatus =
         withContext(Dispatchers.IO) {
+            val ref = ridesRef ?: throw IllegalStateException("FirebaseDatabase not initialized")
             val ride = getRide(rideId) ?: throw IllegalStateException("Ride not found: $rideId")
             val now = Instant.now()
             val updated = ride.copy(
@@ -115,7 +128,7 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
                 version = ride.version + 1,
                 updatedAt = now,
             )
-            Tasks.await(ridesRef.child(rideId).setValue(rideRequestToMap(updated)))
+            Tasks.await(ref.child(rideId).setValue(rideRequestToMap(updated)))
             val rideStatus = RideStatus(
                 rideId = rideId,
                 status = status,
@@ -128,15 +141,20 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
         }
 
     override fun observeRideChanges(): Flow<RideRequest> = callbackFlow {
+        val ref = ridesRef
+        if (ref == null) {
+            delay(Long.MAX_VALUE)
+            return@callbackFlow
+        }
         val listener = object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
-                (snapshot.getValue() as? Map<String, Any?>)?.let { map ->
+                (snapshot.value as? Map<String, Any?>)?.let { map ->
                     trySend(mapToRideRequest(map))
                 }
             }
 
             override fun onChildChanged(snapshot: DataSnapshot, previousChildName: String?) {
-                (snapshot.getValue() as? Map<String, Any?>)?.let { map ->
+                (snapshot.value as? Map<String, Any?>)?.let { map ->
                     trySend(mapToRideRequest(map))
                 }
             }
@@ -145,11 +163,11 @@ class FirebaseRideRemoteDataSource @Inject constructor() : RideRemoteDataSource 
             override fun onChildMoved(snapshot: DataSnapshot, previousChildName: String?) {}
             override fun onCancelled(databaseError: com.google.firebase.database.DatabaseError) {}
         }
-        ridesRef.addChildEventListener(listener)
+        ref.addChildEventListener(listener)
         try {
             delay(Long.MAX_VALUE)
         } finally {
-            ridesRef.removeEventListener(listener)
+            ref.removeEventListener(listener)
         }
     }
 

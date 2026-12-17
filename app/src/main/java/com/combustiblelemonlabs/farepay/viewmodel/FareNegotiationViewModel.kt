@@ -249,45 +249,53 @@ class FareNegotiationViewModel @Inject constructor(
                 null
             }
             val role = sessionStateHolder.role.value
-            val fare = ride?.let { "%.2f".format(Locale.US, it.proposedFare) }
-            val pickup = ride?.pickup ?: _uiState.value.pickup
-            val dropoff = ride?.dropoff ?: _uiState.value.dropoff
-            val fareVal = parseFare(fare ?: _uiState.value.proposedFare)
+                        val fare = ride?.let { "%.2f".format(Locale.US, it.proposedFare) }
+                        val pickup = ride?.pickup ?: _uiState.value.pickup
+                        val dropoff = ride?.dropoff ?: _uiState.value.dropoff
 
-            val marketSummary = try {
-                getMarketRateUseCase(pickup = pickup, dropoff = dropoff, proposedFare = fareVal)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to get market rate for negotiation", e)
-                null
-            }
+                        // Publish ride-derived state first. Negotiation availability must not be
+                        // gated on the optional market/transit enrichment, which can hit the network.
+                        _uiState.update {
+                            it.copy(
+                                role = role,
+                                rideStatus = ride?.status ?: it.rideStatus,
+                                counterOfferedBy = ride?.counterOfferedBy ?: it.counterOfferedBy,
+                                proposedFare = fare ?: it.proposedFare,
+                                pickup = pickup,
+                                dropoff = dropoff,
+                                canNegotiate = canNegotiate(ride, role),
+                                actionMessage = actionMessageFor(ride, role),
+                                negotiationStatus = negotiationStatusFor(ride?.status, it.negotiationStatus),
+                            )
+                        }
 
-            val transitResult = try {
-                transitAggregatorRepository.getAggregatedRates(pickup = pickup, dropoff = dropoff)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to get transit rates for negotiation", e)
-                null
-            }
+                        val fareVal = parseFare(fare ?: _uiState.value.proposedFare)
 
-            _uiState.update {
-                it.copy(
-                    role = role,
-                    rideStatus = ride?.status ?: it.rideStatus,
-                    counterOfferedBy = ride?.counterOfferedBy ?: it.counterOfferedBy,
-                    proposedFare = fare ?: it.proposedFare,
-                    pickup = pickup,
-                    dropoff = dropoff,
-                    canNegotiate = canNegotiate(ride, role),
-                    actionMessage = actionMessageFor(ride, role),
-                    negotiationStatus = negotiationStatusFor(ride?.status, it.negotiationStatus),
-                    marketRateSummary = marketSummary,
-                    transitEstimates = transitResult?.estimates ?: emptyList(),
-                    hasReducedIntegrity = transitResult?.hasReducedIntegrity ?: false,
-                )
-            }
+                        val marketSummary = try {
+                            getMarketRateUseCase(pickup = pickup, dropoff = dropoff, proposedFare = fareVal)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to get market rate for negotiation", e)
+                            null
+                        }
+
+                        val transitResult = try {
+                            transitAggregatorRepository.getAggregatedRates(pickup = pickup, dropoff = dropoff)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to get transit rates for negotiation", e)
+                            null
+                        }
+
+                        _uiState.update {
+                            it.copy(
+                                marketRateSummary = marketSummary,
+                                transitEstimates = transitResult?.estimates ?: emptyList(),
+                                hasReducedIntegrity = transitResult?.hasReducedIntegrity ?: false,
+                            )
+                        }
         }
     }
 

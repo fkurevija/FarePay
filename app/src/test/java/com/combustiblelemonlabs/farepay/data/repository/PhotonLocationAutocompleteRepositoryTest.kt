@@ -1,12 +1,20 @@
 package com.combustiblelemonlabs.farepay.data.repository
 
+import com.combustiblelemonlabs.farepay.data.location.DeviceLocationProvider
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PhotonLocationAutocompleteRepositoryTest {
 
-    private val repository = PhotonLocationAutocompleteRepository()
+    private val repository = PhotonLocationAutocompleteRepository(
+        DeviceLocationProvider(
+            object : android.content.ContextWrapper(null) {
+                override fun getSystemService(name: String): Any? = null
+                override fun checkSelfPermission(permission: String): Int = android.content.pm.PackageManager.PERMISSION_DENIED
+            }
+        )
+    )
 
     @Test
     fun `parseLocationsFromJson parses feature properties correctly`() {

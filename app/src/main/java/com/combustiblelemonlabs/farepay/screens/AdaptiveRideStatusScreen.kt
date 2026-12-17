@@ -1,11 +1,14 @@
 package com.combustiblelemonlabs.farepay.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,32 +52,35 @@ fun AdaptiveRideStatusScreen(
     pickup: String = "",
     dropoff: String = "",
     agreedFare: String = "",
-        onStatusMessage: (String) -> Unit = {},
-        role: SessionRole = SessionRole.RIDER,
-    ) {
-        val isTablet = isTabletSize()
+    onStatusMessage: (String) -> Unit = {},
+    role: SessionRole = SessionRole.RIDER,
+    onNavigateBack: () -> Unit = {},
+) {
+    val isTablet = isTabletSize()
 
-        if (isTablet) {
-            AdaptiveRideStatusTablet(
-                rideId = rideId,
-                pickup = pickup,
-                dropoff = dropoff,
-                agreedFare = agreedFare,
-                onStatusMessage = onStatusMessage,
-                role = role,
-                modifier = modifier,
-            )
-        } else {
-            RideStatusScreen(
-                rideId = rideId,
-                pickup = pickup,
-                dropoff = dropoff,
-                agreedFare = agreedFare,
-                onStatusMessage = onStatusMessage,
-                role = role,
-                modifier = modifier,
-            )
-        }
+    if (isTablet) {
+        AdaptiveRideStatusTablet(
+            rideId = rideId,
+            pickup = pickup,
+            dropoff = dropoff,
+            agreedFare = agreedFare,
+            onStatusMessage = onStatusMessage,
+            role = role,
+            onNavigateBack = onNavigateBack,
+            modifier = modifier,
+        )
+    } else {
+        RideStatusScreen(
+            rideId = rideId,
+            pickup = pickup,
+            dropoff = dropoff,
+            agreedFare = agreedFare,
+            onStatusMessage = onStatusMessage,
+            role = role,
+            onNavigateBack = onNavigateBack,
+            modifier = modifier,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,18 +92,24 @@ private fun AdaptiveRideStatusTablet(
     agreedFare: String,
     onStatusMessage: (String) -> Unit,
     role: SessionRole,
+    onNavigateBack: () -> Unit,
     modifier: Modifier,
 ) {
     val viewModel: RideStatusViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val shareTripTitle = stringResource(R.string.share_trip_title)
+    var showCancelWarningDialog by remember { mutableStateOf(false) }
 
     val requestedMsg = stringResource(R.string.banner_ride_requested)
     val acceptedMsg = stringResource(R.string.banner_ride_accepted)
     val inProgressMsg = stringResource(R.string.banner_ride_in_progress)
     val completedMsg = stringResource(R.string.banner_ride_completed)
     val cancelledMsg = stringResource(R.string.ride_status_cancelled_title)
+
+    BackHandler(enabled = uiState.currentStatus == RideStatus.Requested) {
+        showCancelWarningDialog = true
+    }
 
     LaunchedEffect(rideId, pickup, dropoff, agreedFare) {
         viewModel.initializeRide(
@@ -106,19 +121,22 @@ private fun AdaptiveRideStatusTablet(
     }
 
     LaunchedEffect(uiState.currentStatus) {
-            when (uiState.currentStatus) {
-                RideStatus.Requested -> onStatusMessage(requestedMsg)
-                RideStatus.Accepted -> onStatusMessage(acceptedMsg)
-                RideStatus.InProgress -> onStatusMessage(inProgressMsg)
-                RideStatus.Completed -> onStatusMessage(completedMsg)
-                RideStatus.Cancelled -> onStatusMessage(cancelledMsg)
+        when (uiState.currentStatus) {
+            RideStatus.Requested -> onStatusMessage(requestedMsg)
+            RideStatus.Accepted -> onStatusMessage(acceptedMsg)
+            RideStatus.InProgress -> onStatusMessage(inProgressMsg)
+            RideStatus.Completed -> onStatusMessage(completedMsg)
+            RideStatus.Cancelled -> {
+                onStatusMessage(cancelledMsg)
+                onNavigateBack()
             }
         }
+    }
 
-        Scaffold(
-            modifier = modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
                 title = { Text(text = stringResource(R.string.ride_status_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -173,7 +191,9 @@ private fun AdaptiveRideStatusTablet(
                     onAcceptRide = viewModel::acceptRide,
                     onStartRide = viewModel::startRide,
                     onCompleteRide = viewModel::completeRide,
-                    onCancelRide = viewModel::cancelRide,
+                    onCancelRide = {
+                        viewModel.cancelRide()
+                    },
                 )
 
                 StatusActions(
@@ -183,6 +203,16 @@ private fun AdaptiveRideStatusTablet(
                 )
             }
         }
+    }
+
+    if (showCancelWarningDialog) {
+        CancelRideRequestDialog(
+            onConfirm = {
+                showCancelWarningDialog = false
+                viewModel.cancelRide()
+            },
+            onDismiss = { showCancelWarningDialog = false },
+        )
     }
 }
 
