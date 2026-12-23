@@ -4,6 +4,9 @@
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Platform" />
   <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/License-Proprietary-red.svg?style=for-the-badge" alt="License" />
+  <a href="https://github.com/fkurevija/FarePay/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/fkurevija/FarePay/ci.yml?branch=master&style=for-the-badge" alt="CI" />
+  </a>
 </p>
 
 A ride-negotiation Android app built with Kotlin and Jetpack Compose (Material 3) and Navigation 2 (`NavHost`). A Rider picks a role, requests a ride with a proposed fare, the driver accepts or counter-offers, and the ride progresses through its status lifecycle.
