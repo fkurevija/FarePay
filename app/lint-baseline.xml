@@ -18,7 +18,7 @@
         errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.3-bin.zip"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/wrapper/gradle-wrapper.properties"
+            file="gradle/wrapper/gradle-wrapper.properties"
             line="4"
             column="17"/>
     </issue>
@@ -29,7 +29,7 @@
         errorLine1="androidx-room-runtime = { group = &quot;androidx.room&quot;, name = &quot;room-runtime&quot;, version.ref = &quot;roomRuntime&quot; }"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="87"
             column="26"/>
     </issue>
@@ -40,7 +40,7 @@
         errorLine1="androidx-room-ktx = { group = &quot;androidx.room&quot;, name = &quot;room-ktx&quot;, version.ref = &quot;roomKtx&quot; }"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="88"
             column="22"/>
     </issue>
@@ -51,7 +51,7 @@
         errorLine1="androidx-room-compiler = { group = &quot;androidx.room&quot;, name = &quot;room-compiler&quot;, version.ref = &quot;roomCompiler&quot; }"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="89"
             column="27"/>
     </issue>
@@ -62,7 +62,7 @@
         errorLine1="roomRuntime = { group = &quot;androidx.room&quot;, name = &quot;room-runtime&quot;, version.ref = &quot;roomRuntime&quot; }"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="115"
             column="16"/>
     </issue>
@@ -73,7 +73,7 @@
         errorLine1="roomKtx = { group = &quot;androidx.room&quot;, name = &quot;room-ktx&quot;, version.ref = &quot;roomKtx&quot; }"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="116"
             column="12"/>
     </issue>
@@ -84,7 +84,7 @@
         errorLine1="roomCompiler = { group = &quot;androidx.room&quot;, name = &quot;room-compiler&quot;, version.ref = &quot;roomCompiler&quot; }"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/AndroidStudioProjects/FarePay/gradle/libs.versions.toml"
+            file="gradle/libs.versions.toml"
             line="117"
             column="17"/>
     </issue>
