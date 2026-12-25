@@ -151,6 +151,14 @@ fun RideRequestContent(
             suggestions = uiState.pickupSuggestions,
             isSearching = uiState.isSearchingPickup,
         )
+        if (uiState.pickup.isBlank()) {
+            Text(
+                text = stringResource(R.string.ride_request_pickup_required),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         LocationAutocompleteField(
             label = stringResource(R.string.ride_request_dropoff_label),
@@ -162,6 +170,14 @@ fun RideRequestContent(
             suggestions = uiState.dropoffSuggestions,
             isSearching = uiState.isSearchingDropoff,
         )
+        if (uiState.dropoff.isBlank()) {
+            Text(
+                text = stringResource(R.string.ride_request_dropoff_required),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         TextField(
             value = uiState.proposedFare,
@@ -178,6 +194,14 @@ fun RideRequestContent(
             },
             singleLine = true,
         )
+        if (uiState.proposedFare.isBlank() || uiState.proposedFare.toDoubleOrNull() == null || uiState.proposedFare.toDoubleOrNull()!! <= 0.0) {
+            Text(
+                text = stringResource(R.string.ride_request_fare_required),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         OutlinedButton(
             onClick = onCheckMarketRate,
