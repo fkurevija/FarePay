@@ -3,7 +3,6 @@ package com.combustiblelemonlabs.farepay.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -74,33 +73,33 @@ fun RoleSelectionScreen(
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 RoleOptionCard(
                     title = stringResource(R.string.role_rider),
                     subtitle = stringResource(R.string.role_rider_subtitle),
                     onClick = { onRoleSelected(SessionRole.RIDER) },
                     enabled = !uiState.isBusy,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 RoleOptionCard(
                     title = stringResource(R.string.role_driver),
                     subtitle = stringResource(R.string.role_driver_subtitle),
                     onClick = { onRoleSelected(SessionRole.DRIVER) },
                     enabled = !uiState.isBusy,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                RoleOptionCard(
+                    title = stringResource(R.string.role_trip_history),
+                    subtitle = stringResource(R.string.role_trip_history_subtitle),
+                    onClick = onTripHistorySelected,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-
-            RoleOptionCard(
-                title = stringResource(R.string.role_trip_history),
-                subtitle = stringResource(R.string.role_trip_history_subtitle),
-                onClick = onTripHistorySelected,
-                enabled = !uiState.isBusy,
-                modifier = Modifier.fillMaxWidth(),
-            )
 
             RoleSwitchMessages(uiState)
         }

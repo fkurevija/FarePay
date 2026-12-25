@@ -18,6 +18,9 @@
     <string name="ride_request_dropoff_placeholder">Enter dropoff address</string>
     <string name="ride_request_fare_label">Proposed Fare</string>
     <string name="ride_request_fare_placeholder">Enter amount</string>
+    <string name="ride_request_pickup_required">Pickup location is required</string>
+    <string name="ride_request_dropoff_required">Dropoff location is required</string>
+    <string name="ride_request_fare_required">Valid fare amount is required</string>
     <string name="ride_request_post_button">Post Ride Request</string>
     <string name="ride_request_info_hint">Set your pickup and dropoff locations along with your proposed fare to connect with available drivers in the FarePay network.</string>
     <string name="fare_negotiation_title">Fare Negotiation</string>

@@ -27,7 +27,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Provide placeholder google-services.json (CI only)
-        run: "echo 'ewogICJwcm9qZWN0X2luZm8iOiB7CiAgICAicHJvamVjdF9udW1iZXIiOiAiMDAwMDAwMDAwMDAwIiwKICAgICJwcm9qZWN0X2lkIjogImZhcmVwYXktY2kiCiAgfSwKICAiY2xpZW50IjogWwogICAgewogICAgICAiY2xpZW50X2luZm8iOiB7CiAgICAgICAgIm1vYmlsZXNka19hcHBfaWQiOiAiMTowMDAwMDAwMDAwMDA6YW5kcm9pZDowMDAwMDAwMDAwMDAwMDAwIiwKICAgICAgICAiYW5kcm9pZF9jbGllbnRfaW5mbyI6IHsKICAgICAgICAgICJwYWNrYWdlX25hbWUiOiAiY29tLmNvbWJ1c3RpYmxlbGVtb25sYWJzLmZhcmVwYXkiCiAgICAgICAgfQogICAgICB9LAogICAgICAiYXBpX2tleSI6IFsKICAgICAgICB7CiAgICAgICAgICAiY3VycmVudF9rZXkiOiAiQUl6YUR1bW15UGxhY2Vob2xkZXIiCiAgICAgICAgfQogICAgICBdLAogICAgICAic2VydmljZXMiOiB7CiAgICAgICAgImFuYWx5dGljc19zZXJ2aWNlIjogewogICAgICAgICAgInN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgICJhcHBpbnZpdGVfc2VydmljZSI6IHsKICAgICAgICAgICJzdGF0dXMiOiAxLAogICAgICAgICAgIm90aGVyX3BsYXRmb3JtX29hdXRoX2NsaWVudCI6IFtdCiAgICAgICAgfSwKICAgICAgICAiYWRzX3NlcnZpY2UiOiB7CiAgICAgICAgICAic3RhdHVzIjogMQogICAgICAgIH0KICAgICAgfQogICAgfQogIF0sCiAgImNvbmZpZ3VyYXRpb25fdmVyc2lvbiI6ICIxIgp9Cg==' | base64 -d > app/google-services.json"
+        run: "echo 'ewogICJwcm9qZWN0X2luZm8iOiB7CiAgICAicHJvamVjdF9udW1iZXIiOiAiMDAwMDAwMDAwMDAwIiwKICAgICJwcm9qZWN0X2lkIjogImZhcmVwYXktY2kiCiAgfSwKICAiY2xpZW50IjogWwogICAgewogICAgICAiY2xpZW50X2luZm8iOiB7CiAgICAgICAgIm1vYmlsZXNka19hcHBfaWQiOiAiMTowMDAwMDAwMDAwMDA6YW5kcm9pZDowMDAwMDAwMDAwMDAwMDAwIiwKICAgICAgICAiYW5kcm9pZF9jbGllbnRfaW5mbyI6IHsKICAgICAgICAgICJwYWNrYWdlX25hbWUiOiAiY29tLmNvbnN1bWJlbGVtb25sYWJzLmZhcmVwYXkiCiAgICAgICAgfQogICAgICB9LAogICAgICAiYXBpX2tleSI6IFsKICAgICAgICB7CiAgICAgICAgICAiY3VycmVudF9rZXkiOiAiQUl6YUR1bW15UGxhY2Vob2xkZXIiCiAgICAgICAgfQogICAgICBdLAogICAgICAic2VydmljZXMiOiB7CiAgICAgICAgImFuYWx5dGljc19zZXJ2aWNlIjogewogICAgICAgICAgInN0YXR1cyI6IDEKICAgICAgICB9LAogICAgICAgICJhcHBpbnZpdGVfc2VydmljZSI6IHsKICAgICAgICAgICJzdGF0dXMiOiAxLAogICAgICAgICAgIm90aGVyX3BsYXRmb3JtX29hdXRoX2NsaWVudCI6IFtdCiAgICAgICAgfSwKICAgICAgICAiYWRzX3NlcnZpY2UiOiB7CiAgICAgICAgICAic3RhdHVzIjogMQogICAgICAgIH0KICAgICAgfQogICAgfQogIF0sCiAgImNvbmZpZ3VyYXRpb25fdmVyc2lvbiI6ICIxIgp9Cg==' | base64 -d > app/google-services.json"
 
       - name: Run Unit Tests
         timeout-minutes: 15
@@ -41,3 +41,17 @@ jobs:
 
       - name: Run Lint
         run: ./gradlew lintDebug
+
+      - name: Run Instrumented Tests on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          disable-animations: true
+          ram-size: 2048M
+          heap-size: 256M
+          sdcard-path: /tmp/sdcard.img
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ./gradlew :app:connectedAndroidTest --console=plain
